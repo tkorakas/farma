@@ -1,0 +1,63 @@
+import { placeBed } from './beds';
+import { advanceMinute } from './clock';
+import type { Command } from './commands';
+import { updateFarmers } from './farmer';
+import { createJob, findJob, jobForTarget, removeJob } from './jobs';
+import type { GameState } from './state';
+
+export type SimEvent =
+  | { type: 'newDay'; day: number }
+  /** Structures were added or changed (e.g. bed placed or dug): redraw the structure layer. */
+  | { type: 'structuresChanged' };
+
+function applyCommand(state: GameState, command: Command, events: SimEvent[]): void {
+  switch (command.type) {
+    case 'setSpeed':
+      state.clock.speed = command.speed;
+      state.clock.paused = false;
+      break;
+    case 'togglePause':
+      state.clock.paused = !state.clock.paused;
+      break;
+    case 'placeBed':
+      if (placeBed(state.map, command.x, command.y, command.w, command.h)) {
+        state.revision++;
+        events.push({ type: 'structuresChanged' });
+      }
+      break;
+    case 'orderDig': {
+      const bed = state.map.structures[command.bedId];
+      if (bed?.kind === 'bed' && bed.bed === 'untilled' && !jobForTarget(state, 'dig', bed.id)) {
+        createJob(state, 'dig', bed.id);
+      }
+      break;
+    }
+    case 'cancelJob':
+      if (findJob(state, command.jobId)) removeJob(state, command.jobId);
+      break;
+  }
+}
+
+/** Applies all queued commands in the order they were queued. Runs while paused too. */
+export function applyCommands(state: GameState): SimEvent[] {
+  const queue = state.commandQueue;
+  state.commandQueue = [];
+  const events: SimEvent[] = [];
+  for (const command of queue) applyCommand(state, command, events);
+  return events;
+}
+
+/**
+ * One fixed sim step = one in-game minute.
+ * Queued commands are applied first; if the game is (still) paused, time does not move.
+ */
+export function step(state: GameState): SimEvent[] {
+  const events = applyCommands(state);
+  if (state.clock.paused) return events;
+
+  state.tick += 1;
+  const newDay = advanceMinute(state.clock);
+  if (newDay !== null) events.push({ type: 'newDay', day: newDay });
+  events.push(...updateFarmers(state));
+  return events;
+}
