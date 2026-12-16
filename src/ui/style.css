@@ -1,0 +1,128 @@
+:root {
+  --panel-bg: rgba(24, 28, 22, 0.92);
+  --panel-border: rgba(255, 255, 255, 0.12);
+  --text: #eef0e6;
+  --muted: #a9b19c;
+  --accent: #f2d16b;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #1d2a1f;
+  user-select: none;
+}
+
+#game, #game canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+}
+
+/* The UI layer covers the screen but lets clicks through, except on panels. */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel {
+  pointer-events: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.top-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 8px 6px 16px;
+}
+
+.clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 9.5em;
+}
+
+.speed-buttons { display: flex; gap: 4px; }
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover { background: rgba(255, 255, 255, 0.14); }
+button.active { background: var(--accent); color: #1b1b12; font-weight: 700; }
+button.selected { border-color: var(--accent); } /* chosen speed while paused */
+
+.tile-panel {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  width: 220px;
+  padding: 12px 14px;
+}
+.tile-panel header { display: flex; align-items: center; justify-content: space-between; }
+.tile-panel h2 { font-size: 15px; margin: 0; }
+.tile-panel .close { padding: 0 8px; font-size: 18px; line-height: 1.4; }
+.tile-panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+}
+.tile-panel dt { color: var(--muted); }
+.tile-panel dd { margin: 0; }
+
+.tile-panel .job-status { margin: 10px 0 0; color: var(--accent); }
+.tile-panel .action { margin-top: 10px; width: 100%; background: rgba(242, 209, 107, 0.18); }
+.tile-panel .action:hover { background: rgba(242, 209, 107, 0.32); }
+
+.toolbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+.toolbar .divider { width: 1px; align-self: stretch; background: var(--panel-border); margin: 0 4px; }
+
+.jobs-panel {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  width: 300px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+.jobs-panel header { display: flex; align-items: center; justify-content: space-between; }
+.jobs-panel h2 { font-size: 15px; margin: 0; }
+.jobs-panel .close { padding: 0 8px; font-size: 18px; line-height: 1.4; }
+.jobs-panel .empty { color: var(--muted); margin: 10px 0 0; }
+.jobs-panel ol { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.jobs-panel li { display: flex; align-items: center; gap: 8px; }
+.jobs-panel .job-main { flex: 1; min-width: 0; }
+.jobs-panel .muted { color: var(--muted); font-size: 13px; }
+.jobs-panel .status { font-size: 13px; }
+.jobs-panel .status.warn { color: #f0a35e; }
+.jobs-panel .cancel { font-size: 13px; padding: 2px 8px; }

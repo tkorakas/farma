@@ -1,0 +1,66 @@
+import type { Game } from '../game';
+import { jobForTarget, jobProgress } from '../sim/jobs';
+import { BED_STATE_NAMES, getStructureAt, getTerrain, STRUCTURE_NAMES, TERRAIN_NAMES } from '../sim/map';
+import { jobStatus } from './jobInfo';
+import { useGame } from './useGame';
+
+const noFocus = (e: MouseEvent) => e.preventDefault();
+
+/** Everything the panel shows, as one string, so it re-renders only when that changes. */
+function panelKey(game: Game): string {
+  if (!game.selected) return '';
+  const { x, y } = game.selected;
+  const s = getStructureAt(game.state.map, x, y);
+  const job = s?.kind === 'bed' ? jobForTarget(game.state, 'dig', s.id) : null;
+  const jobKey = job ? `${jobStatus(game.state, job)}|${Math.floor(jobProgress(game.state, job) * 100)}` : '';
+  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}`;
+}
+
+export function TilePanel({ game }: { game: Game }) {
+  const key = useGame(game, panelKey);
+  if (!key || !game.selected) return null;
+
+  const { x, y } = game.selected;
+  const { state } = game;
+  const structure = getStructureAt(state.map, x, y);
+  const bed = structure?.kind === 'bed' ? structure : null;
+  const digJob = bed ? jobForTarget(state, 'dig', bed.id) : null;
+
+  return (
+    <div class="panel tile-panel" role="dialog" aria-label="Tile info">
+      <header>
+        <h2>Tile ({x}, {y})</h2>
+        <button class="close" title="Close (Esc)" onMouseDown={noFocus} onClick={() => game.select(null)}>
+          ×
+        </button>
+      </header>
+      <dl>
+        <dt>Terrain</dt>
+        <dd>{TERRAIN_NAMES[getTerrain(state.map, x, y)]}</dd>
+        <dt>Structure</dt>
+        <dd>{structure ? STRUCTURE_NAMES[structure.kind] : 'None'}</dd>
+        {bed && (
+          <>
+            <dt>Size</dt>
+            <dd>
+              {bed.w}×{bed.h}
+            </dd>
+            <dt>State</dt>
+            <dd>{BED_STATE_NAMES[bed.bed ?? 'untilled']}</dd>
+          </>
+        )}
+      </dl>
+      {bed && digJob && (
+        <p class="job-status">
+          Dig: {jobStatus(state, digJob)}
+          {digJob.workDone > 0 ? ` · ${Math.floor(jobProgress(state, digJob) * 100)}%` : ''}
+        </p>
+      )}
+      {bed && !digJob && bed.bed === 'untilled' && (
+        <button class="action" onMouseDown={noFocus} onClick={() => game.send({ type: 'orderDig', bedId: bed.id })}>
+          Dig
+        </button>
+      )}
+    </div>
+  );
+}
