@@ -15,12 +15,17 @@ The farm SHALL be a rectangular grid of 40×30 square tiles. Each tile has a ter
 - **THEN** the farm has 40 columns and 30 rows of tiles
 
 ### Requirement: Starting layout
-A new game SHALL start with a farmhouse, a roadside stand next to the road at the map edge, and a dirt path connecting them.
+A new game SHALL start with a farmhouse, a roadside stand next to the road at the map edge, a dirt path connecting them, and two untilled beds near the farmhouse, each reachable on foot from the farmhouse door.
 
 #### Scenario: Starting structures present
 - **WHEN** a new game starts
 - **THEN** the map contains exactly one farmhouse and one roadside stand
 - **AND** a continuous dirt path leads from the farmhouse to the stand
+
+#### Scenario: Starting beds present
+- **WHEN** a new game starts
+- **THEN** the map contains exactly two beds, both untilled
+- **AND** each bed can be reached on foot from the farmhouse door tile
 
 ### Requirement: Tile walkability
 Each tile SHALL report whether it is walkable. Grass and path are walkable, and tiles covered by a structure's solid footprint are not.
