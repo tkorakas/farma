@@ -26,6 +26,7 @@ export function JobsPanel({ game }: { game: Game }) {
             <li key={r.id}>
               <div class="job-main">
                 <strong>{r.type}</strong> <span class="muted">{r.target}</span>
+                {r.detail && <div>{r.detail}</div>}
                 <div class={r.status.startsWith('Waiting') ? 'status warn' : 'status'}>
                   {r.status}
                   {r.percent > 0 ? ` · ${r.percent}%` : ''}

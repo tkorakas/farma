@@ -11,6 +11,7 @@ import { BACKGROUND } from './render/colors';
 import { FarmerView } from './render/farmerView';
 import { JobBarsView } from './render/jobBarsView';
 import { MapView } from './render/mapView';
+import { toggleActiveSlot } from './ui/brush';
 import { keyToCommand, keyToUiAction } from './ui/keys';
 
 export type { TilePos };
@@ -27,6 +28,8 @@ export class Game {
   selected: TilePos | null = null;
   tool: Tool = 'select';
   jobsOpen = false;
+  /** Quick bar slot chosen as the brush (UI state, not sim). Does nothing yet. */
+  activeSlot: number | null = null;
   /** Bed tool drag in progress: the tile where it started and the tile under the cursor. */
   private bedDrag: { anchor: TilePos; cursor: TilePos } | null = null;
   /** Last pointer position over the canvas, so hover stays correct while the camera moves. */
@@ -89,6 +92,12 @@ export class Game {
     this.tool = tool;
     this.bedDrag = null;
     this.cameraController.setTool(tool === 'bed' ? this.bedTool : null, tool === 'bed' ? 'crosshair' : '');
+    this.notify();
+  }
+
+  /** Click on a quick bar slot: select it as the brush, or clear it if it is already active. */
+  setActiveSlot(slot: number): void {
+    this.activeSlot = toggleActiveSlot(this.activeSlot, slot, this.state.farmers[0]!.pack);
     this.notify();
   }
 
