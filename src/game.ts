@@ -16,6 +16,7 @@ import { loadAssets, type Assets } from './render/assets';
 import { FarmerView } from './render/farmerView';
 import { JobBarsView } from './render/jobBarsView';
 import { MapView } from './render/mapView';
+import { OrderMarkersView } from './render/orderMarkersView';
 import { PendingCropsView } from './render/pendingCropsView';
 import { PlantAlertsView } from './render/plantAlertsView';
 import { PlantsView } from './render/plantsView';
@@ -90,6 +91,7 @@ export class Game {
   private pendingCrops!: PendingCropsView;
   private plantsView!: PlantsView;
   private plantAlerts!: PlantAlertsView;
+  private orderMarkers!: OrderMarkersView;
   private cameraController!: CameraController;
 
   constructor(
@@ -146,7 +148,8 @@ export class Game {
     this.pendingCrops = new PendingCropsView();
     this.plantsView = new PlantsView(assets.plants);
     this.plantAlerts = new PlantAlertsView();
-    this.mapView.overlay.addChild(this.plantsView.root, this.pendingCrops.root, this.jobBars.root, ...this.farmerViews.map((v) => v.root), this.plantAlerts.root);
+    this.orderMarkers = new OrderMarkersView(assets.orderMarkers);
+    this.mapView.overlay.addChild(this.plantsView.root, this.pendingCrops.root, this.orderMarkers.root, this.jobBars.root, ...this.farmerViews.map((v) => v.root), this.plantAlerts.root);
     this.app.stage.addChild(this.mapView.root);
   }
 
@@ -313,6 +316,7 @@ export class Game {
     this.state.farmers.forEach((f, i) => this.farmerViews[i]?.update(f, this.loop.alpha, this.state, realMs));
     this.jobBars.update(this.state);
     this.pendingCrops.update(this.state);
+    this.orderMarkers.update(this.state);
     this.plantsView.update(this.state);
     this.plantAlerts.update(this.state, this.cameraController.camera, this.app.screen);
     this.notify();

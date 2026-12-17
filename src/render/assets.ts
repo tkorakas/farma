@@ -1,6 +1,8 @@
 import { Rectangle, Texture } from 'pixi.js';
 import farmerJson from '../../assets/sprites/farmer.json';
 import farmerUrl from '../../assets/sprites/farmer.png?url';
+import markersJson from '../../assets/sprites/order-markers.json';
+import markersUrl from '../../assets/sprites/order-markers.png?url';
 import type { Clip } from './clip';
 import { PLANT_ART } from '../plants/art';
 import { SPECIES_IDS, type SpeciesId } from '../plants';
@@ -19,6 +21,8 @@ export interface Assets {
   farmer?: CharacterClips;
   /** One texture per sheet frame, per species. A species whose sheet failed is missing. */
   plants: Partial<Record<SpeciesId, Texture[]>>;
+  /** Order marker frames (water, harvest, clear). Undefined when the sheet failed; the view draws plain badges. */
+  orderMarkers?: Texture[];
 }
 
 /** Loads one sheet into its frame textures. Undefined (and one console.error) if it cannot be loaded. */
@@ -80,8 +84,13 @@ export async function loadPlants(
   return plants;
 }
 
+/** Loads the order marker sheet. Undefined (and one console.error) if it cannot be loaded. */
+export async function loadOrderMarkers(url: string = markersUrl, json: unknown = markersJson, load: SheetLoader = loadPlantFrames): Promise<Texture[] | undefined> {
+  return load('order-markers', url, json);
+}
+
 /** Load every sprite sheet once. Never throws: failures become undefined entries. */
 export async function loadAssets(): Promise<Assets> {
-  const [farmer, plants] = await Promise.all([loadCharacter('farmer', farmerUrl, farmerJson), loadPlants()]);
-  return { farmer, plants };
+  const [farmer, plants, orderMarkers] = await Promise.all([loadCharacter('farmer', farmerUrl, farmerJson), loadPlants(), loadOrderMarkers()]);
+  return { farmer, plants, orderMarkers };
 }
