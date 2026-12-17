@@ -317,3 +317,19 @@ describe('saving when the page closes', () => {
     expect(stash.map.size).toBe(0);
   });
 });
+
+describe('the knowledge book', () => {
+  it('toggles open and closed without touching the clock or the save', () => {
+    const game = new Game(new MemoryStore());
+    game.send({ type: 'setSpeed', speed: 1 });
+    expect(game.bookOpen).toBe(false);
+    game.toggleBook();
+    expect(game.bookOpen).toBe(true);
+    const minute = game.state.clock.minute;
+    play(game, 30);
+    expect(game.state.clock.paused).toBe(false);
+    expect(game.state.clock.minute).toBe(minute + 30);
+    game.toggleBook();
+    expect(game.bookOpen).toBe(false);
+  });
+});

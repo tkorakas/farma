@@ -21,7 +21,7 @@ import { PendingCropsView } from './render/pendingCropsView';
 import { PlantAlertsView } from './render/plantAlertsView';
 import { PlantsView } from './render/plantsView';
 import { shownActiveSlot, toggleActiveSlot } from './ui/brush';
-import { keyToCommand, keyToUiAction } from './ui/keys';
+import { keyRoute, keyToCommand, keyToUiAction } from './ui/keys';
 import { advanceNoticeTimer, escapeAction, NOTICE_MS, type Notice } from './ui/notice';
 import type { CareKind } from './sim/care';
 import { lineTiles, newCareStroke, newStroke, refusalNotice, strokeStep, type Stroke } from './ui/stroke';
@@ -45,6 +45,8 @@ export class Game {
   selected: TilePos | null = null;
   tool: Tool = 'select';
   jobsOpen = false;
+  /** The knowledge book is open. A window only: it neither pauses nor saves anything. */
+  bookOpen = false;
   /** The game menu (new, continue, save, load) is open. */
   menuOpen = false;
   /** Last result of a save or load, shown in the menu (UI state, not sim). */
@@ -289,6 +291,11 @@ export class Game {
     this.notify();
   }
 
+  toggleBook(): void {
+    this.bookOpen = !this.bookOpen;
+    this.notify();
+  }
+
   toggleDebug(): void {
     this.debugOpen = !this.debugOpen;
     this.notify();
@@ -528,9 +535,16 @@ export class Game {
   }
 
   private onKeyDown = (e: KeyboardEvent) => {
-    if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    const route = keyRoute(e.code, isTyping(e), this.bookOpen);
+    if (route === 'closeBook') {
+      this.toggleBook();
+      return;
+    }
+    if (route === 'ignore') return;
     if (e.code === 'Escape') {
       if (this.menuOpen) return this.setMenuOpen(false);
+      if (this.bookOpen) return this.toggleBook();
       const action = escapeAction(this.notice !== null, this.tool);
       if (action === 'clearNotice') this.clearNotice();
       else if (action === 'leaveTool') this.setTool('select');
@@ -540,6 +554,10 @@ export class Game {
     const action = keyToUiAction(e.code);
     if (action === 'toggleJobs') {
       this.toggleJobs();
+      return;
+    }
+    if (action === 'toggleBook') {
+      this.toggleBook();
       return;
     }
     if (action === 'toggleDebug') {

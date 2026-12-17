@@ -19,16 +19,27 @@ export function keyToCommand(code: string): Command | null {
   }
 }
 
-export type UiAction = 'toggleJobs' | 'toggleDebug';
+export type UiAction = 'toggleJobs' | 'toggleBook' | 'toggleDebug';
 
 /** Keyboard shortcuts for UI-only actions (no sim command). Returns null for other keys. */
 export function keyToUiAction(code: string): UiAction | null {
   switch (code) {
     case 'KeyJ':
       return 'toggleJobs';
+    case 'KeyB':
+      return 'toggleBook';
     case 'Backquote':
       return 'toggleDebug';
     default:
       return null;
   }
+}
+
+/**
+ * What a key press does before the usual shortcuts. While an input has focus every key is ignored
+ * (letters are text, not shortcuts), except Escape, which closes an open book. Null means carry on.
+ */
+export function keyRoute(code: string, typing: boolean, bookOpen: boolean): 'closeBook' | 'ignore' | null {
+  if (typing) return code === 'Escape' && bookOpen ? 'closeBook' : 'ignore';
+  return null;
 }

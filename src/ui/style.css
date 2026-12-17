@@ -244,3 +244,37 @@ button.selected { border-color: var(--accent); } /* chosen speed while paused */
 .menu-panel button:disabled { opacity: 0.4; cursor: default; }
 .menu-saved, .menu-note { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .menu-message { margin: 10px 0 0; color: var(--accent); }
+
+.book-panel {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 24px));
+  height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  user-select: text;
+}
+.book-panel header { display: flex; align-items: center; justify-content: space-between; }
+.book-panel h2 { font-size: 15px; margin: 0; }
+.book-panel .close { padding: 0 8px; font-size: 18px; line-height: 1.4; }
+.book-body { flex: 1; min-height: 0; display: flex; gap: 14px; margin-top: 10px; }
+.book-list { width: 170px; flex: none; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.book-list input { width: 100%; padding: 5px 8px; }
+.book-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.book-list li button { width: 100%; text-align: left; }
+.book-list p { margin: 0; }
+.book-entry { flex: 1; min-width: 0; overflow-y: auto; padding-right: 6px; font-size: 14px; line-height: 1.45; }
+.book-entry h3 { font-size: 18px; margin: 0; }
+.book-entry h4 { font-size: 13px; margin: 14px 0 4px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.book-entry p { margin: 6px 0; }
+.book-entry ul { margin: 4px 0; padding-left: 18px; }
+.book-entry dl { margin: 4px 0; }
+.book-entry dt { font-weight: 600; }
+.book-entry dd { margin: 0 0 4px; }
+.book-entry .muted { color: var(--muted); font-size: 13px; }
+.book-entry a { color: var(--accent); }
+.book-head { display: flex; align-items: center; gap: 12px; }
+.book-art { flex: none; image-rendering: pixelated; background-repeat: no-repeat; }

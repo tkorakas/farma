@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, enqueue } from '../sim/state';
 import { step } from '../sim/step';
-import { keyToCommand, keyToUiAction } from './keys';
+import { keyRoute, keyToCommand, keyToUiAction } from './keys';
 
 function press(state: ReturnType<typeof createGame>, code: string) {
   const command = keyToCommand(code);
@@ -62,5 +62,28 @@ describe('keyboard shortcuts → UI actions', () => {
     expect(keyToCommand('KeyJ')).toBeNull();
     expect(keyToUiAction('Space')).toBeNull();
     expect(keyToUiAction('KeyQ')).toBeNull();
+  });
+});
+
+describe('book key', () => {
+  it('maps B to the knowledge book toggle and is not a sim command', () => {
+    expect(keyToUiAction('KeyB')).toBe('toggleBook');
+    expect(keyToCommand('KeyB')).toBeNull();
+  });
+});
+
+describe('keyRoute', () => {
+  it('ignores shortcut letters while typing in the search box', () => {
+    for (const code of ['KeyJ', 'KeyB', 'Space', 'Digit1']) expect(keyRoute(code, true, true)).toBe('ignore');
+  });
+  it('lets Escape close the book while typing', () => {
+    expect(keyRoute('Escape', true, true)).toBe('closeBook');
+  });
+  it('ignores Escape while typing elsewhere, with no book open', () => {
+    expect(keyRoute('Escape', true, false)).toBe('ignore');
+  });
+  it('does not intercept keys when not typing', () => {
+    expect(keyRoute('KeyB', false, true)).toBeNull();
+    expect(keyRoute('Escape', false, true)).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ const CARE_TOOLS = [
 export function Toolbar({ game }: { game: Game }) {
   const tool = useGame(game, (g) => g.tool);
   const jobsOpen = useGame(game, (g) => g.jobsOpen);
+  const bookOpen = useGame(game, (g) => g.bookOpen);
   const jobCount = useGame(game, (g) => g.state.jobs.length);
 
   return (
@@ -50,6 +51,15 @@ export function Toolbar({ game }: { game: Game }) {
         onClick={() => game.toggleJobs()}
       >
         Jobs ({jobCount})
+      </button>
+      <button
+        class={bookOpen ? 'active' : ''}
+        aria-pressed={bookOpen}
+        title="Knowledge book (B)"
+        onMouseDown={noFocus}
+        onClick={() => game.toggleBook()}
+      >
+        Book
       </button>
     </div>
   );
