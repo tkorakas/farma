@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { PLANTS } from '../plants';
+import { PLANTS, SPECIES_IDS } from '../plants';
 import { defineWaterSpecies } from '../sim/lifecycle';
 import { PLANT_TUNING } from '../sim/tuning';
 import { allPlants, gameFacts, searchPlants } from './knowledge';
 
 describe('allPlants', () => {
   it('lists exactly the game species, ordered by name', () => {
-    expect(allPlants()).toEqual(['tomato', 'wheat']);
+    expect(allPlants()).toEqual([...SPECIES_IDS].sort((a, b) => PLANTS[a].name.localeCompare(PLANTS[b].name)));
   });
 });
 
 describe('searchPlants', () => {
   it('shows every plant for an empty search', () => {
-    expect(searchPlants('')).toEqual(['tomato', 'wheat']);
-    expect(searchPlants('   ')).toEqual(['tomato', 'wheat']);
+    expect(searchPlants('')).toEqual(allPlants());
+    expect(searchPlants('   ')).toEqual(allPlants());
   });
   it('matches the common name', () => expect(searchPlants('tom')).toEqual(['tomato']));
-  it('matches the botanical name', () => expect(searchPlants('solanum')).toEqual(['tomato']));
+  it('matches the botanical name', () => expect(searchPlants('solanum')).toEqual(['potato', 'tomato']));
   it('matches the family', () => expect(searchPlants('poaceae')).toEqual(['wheat']));
   it('ignores case', () => expect(searchPlants('WHEAT')).toEqual(['wheat']));
   it('ignores accents', () => expect(searchPlants('tómato')).toEqual(['tomato']));
