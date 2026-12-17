@@ -1,7 +1,8 @@
 import { isJobReachable, JOB_HANDLERS, jobProgress, type Job } from '../sim/jobs';
-import type { FetchDetails } from '../sim/jobs';
+import type { FetchDetails, PlantDetails } from '../sim/jobs';
+import { bedTileAt } from '../sim/beds';
 import { ITEMS } from '../sim/items';
-import { STRUCTURE_NAMES } from '../sim/map';
+import { CROP_NAMES, STRUCTURE_NAMES } from '../sim/map';
 import type { GameState } from '../sim/state';
 
 export interface JobRow {
@@ -20,8 +21,16 @@ export function jobStatus(state: GameState, job: Job): string {
   return isJobReachable(state, job) ? 'Queued' : 'Waiting: unreachable';
 }
 
-/** "20 × Wheat seeds" for fetch and store jobs. */
+/** "20 × Wheat seeds" for fetch and store jobs, "Wheat at (21, 3)" for plant jobs. */
 export function jobDetail(state: GameState, job: Job): string {
+  if (job.type === 'plant') {
+    const d = job.details as PlantDetails;
+    const bed = state.map.structures[job.target];
+    const crop = ITEMS[d.item].seedCrop;
+    if (!bed || !crop) return '';
+    const t = bedTileAt(bed, d.tile);
+    return `${CROP_NAMES[crop]} at (${t.x}, ${t.y})`;
+  }
   if (job.type === 'fetch') {
     const d = job.details as FetchDetails;
     return `${d.qty} × ${ITEMS[d.item].name}`;

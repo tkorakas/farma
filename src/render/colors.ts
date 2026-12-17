@@ -1,4 +1,4 @@
-import { Terrain, type BedState, type StructureKind } from '../sim/map';
+import { Terrain, type BedState, type Crop, type StructureKind } from '../sim/map';
 
 export const BACKGROUND = 0x1d2a1f;
 
@@ -19,6 +19,13 @@ export const BED_COLORS: Record<BedState, number> = {
 };
 export const BED_OUTLINE = 0x3d2a16;
 export const BED_FURROW = 0x452b17;
+
+export const CROP_COLORS: Record<Crop, number> = {
+  wheat: 0xf2c94c,
+  tomato: 0xd9402f,
+};
+export const CROP_OUTLINE = 0x2b1d14;
+export const PENDING_CROP = 0xf5e9c8;
 
 export const FARMER_COLOR = 0x2f6fd6;
 export const FARMER_OUTLINE = 0xffffff;

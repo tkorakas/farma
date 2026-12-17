@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import type { Rect } from '../sim/beds';
+import { bedTileAt, type Rect } from '../sim/beds';
 import { getTerrain, type FarmMap, type Structure } from '../sim/map';
 import type { Camera } from './camera';
 import { TILE_SIZE } from './camera';
@@ -7,6 +7,8 @@ import {
   BED_COLORS,
   BED_FURROW,
   BED_OUTLINE,
+  CROP_COLORS,
+  CROP_OUTLINE,
   GRID_ALPHA,
   GRID_COLOR,
   HOVER_COLOR,
@@ -94,6 +96,13 @@ export class MapView {
       g.stroke({ width: 2, color: BED_FURROW });
     }
     g.rect(x + 1, y + 1, w - 2, h - 2).stroke({ width: 2, color: BED_OUTLINE });
+    s.crops?.forEach((planted, i) => {
+      if (!planted) return;
+      const t = bedTileAt(s, i);
+      g.circle(t.x * TILE_SIZE + TILE_SIZE / 2, t.y * TILE_SIZE + TILE_SIZE / 2, TILE_SIZE * 0.26)
+        .fill(CROP_COLORS[planted.crop])
+        .stroke({ width: 2, color: CROP_OUTLINE });
+    });
   }
 
   /** Translucent bed placement preview, or null to hide it. */

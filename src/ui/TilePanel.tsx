@@ -1,10 +1,30 @@
 import type { Game } from '../game';
-import { jobForTarget, jobProgress } from '../sim/jobs';
-import { BED_STATE_NAMES, getStructureAt, getTerrain, STRUCTURE_NAMES, TERRAIN_NAMES } from '../sim/map';
+import { bedTileIndex } from '../sim/beds';
+import { jobForTarget, jobProgress, type PlantDetails } from '../sim/jobs';
+import { plantJobFor } from '../sim/planting';
+import { BED_STATE_NAMES, CROP_NAMES, getStructureAt, getTerrain, STRUCTURE_NAMES, TERRAIN_NAMES } from '../sim/map';
+import { ITEMS } from '../sim/items';
 import { jobStatus } from './jobInfo';
 import { useGame } from './useGame';
 
 const noFocus = (e: MouseEvent) => e.preventDefault();
+
+/** What the selected bed tile holds: "Empty", "Planting ordered: Wheat" or "Wheat". "" off a dug bed. */
+function cropText(game: Game): string {
+  if (!game.selected) return '';
+  const { x, y } = game.selected;
+  const bed = getStructureAt(game.state.map, x, y);
+  if (bed?.kind !== 'bed' || bed.bed !== 'dug') return '';
+  const i = bedTileIndex(bed, x, y);
+  const planted = bed.crops?.[i];
+  if (planted) return CROP_NAMES[planted.crop];
+  const job = plantJobFor(game.state, bed.id, i);
+  if (job) {
+    const crop = ITEMS[(job.details as PlantDetails).item].seedCrop;
+    return `Planting ordered${crop ? `: ${CROP_NAMES[crop]}` : ''}`;
+  }
+  return 'Empty';
+}
 
 /** Everything the panel shows, as one string, so it re-renders only when that changes. */
 function panelKey(game: Game): string {
@@ -13,7 +33,7 @@ function panelKey(game: Game): string {
   const s = getStructureAt(game.state.map, x, y);
   const job = s?.kind === 'bed' ? jobForTarget(game.state, 'dig', s.id) : null;
   const jobKey = job ? `${jobStatus(game.state, job)}|${Math.floor(jobProgress(game.state, job) * 100)}` : '';
-  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}`;
+  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}|${cropText(game)}`;
 }
 
 export function TilePanel({ game }: { game: Game }) {
@@ -24,6 +44,7 @@ export function TilePanel({ game }: { game: Game }) {
   const { state } = game;
   const structure = getStructureAt(state.map, x, y);
   const bed = structure?.kind === 'bed' ? structure : null;
+  const crop = cropText(game);
   const digJob = bed ? jobForTarget(state, 'dig', bed.id) : null;
 
   return (
@@ -47,6 +68,12 @@ export function TilePanel({ game }: { game: Game }) {
             </dd>
             <dt>State</dt>
             <dd>{BED_STATE_NAMES[bed.bed ?? 'untilled']}</dd>
+            {crop && (
+              <>
+                <dt>Crop</dt>
+                <dd>{crop}</dd>
+              </>
+            )}
           </>
         )}
       </dl>

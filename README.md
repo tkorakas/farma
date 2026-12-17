@@ -22,8 +22,10 @@ Early development. What works today:
 - **Beds**: mark out plots of up to 6×6 tiles and order the farmer to dig them.
 - **Inventory**: a 30-slot farmhouse storage and the farmer's 10-slot pack (quick bar). The farmer
   fetches and stores goods at the farmhouse door on your orders.
+- **Planting**: paint seeds from the quick bar onto dug beds; the farmer plants one tile at a time.
+  Each tile of a bed holds its own crop.
 
-Next up: crops (planting, watering, growth, harvest), then chickens and storage.
+Next up: crop growth, watering and harvest, then chickens and storage.
 
 ## Requirements
 
@@ -62,7 +64,8 @@ pnpm run build    # typecheck + production build into dist/
 | **Bed** button (bottom toolbar) | Bed tool: left-drag on free grass to mark out a bed, up to 6×6 (green preview = valid, red = invalid). Esc or right-click leaves the tool |
 | **Dig** (tile panel, on an untilled bed) | Queue a dig job for that bed; works while paused |
 | Click a farmhouse tile | Open the storage window: click a usable stack (seeds, fertilizer) to queue a fetch into the farmer's pack; Esc or × closes |
-| Quick bar (bottom centre) | Left-click a filled slot to select it as the brush (click again to clear; does nothing yet). Right-click a filled slot to queue a store back to the farmhouse. Dashed slots have a fetch or store pending |
+| Quick bar (bottom centre) | Left-click a filled slot to select it as the brush (click again to clear); seeds paint plant orders. Right-click a filled slot to queue a store back to the farmhouse. Dashed slots have a fetch or store pending |
+| **Seed brush** (seeds in the active quick bar slot) | Left-drag over a *dug* bed to order planting, one job per tile; a single click plants one tile. Clicking off a bed still inspects the tile, and middle-drag still pans. A notice explains the first skipped tile (not dug, already planted, out of seeds) and fades after 3 s; Esc or a click closes it. On "Dig this bed first", its **Dig** button queues the dig. The slot shows how many seeds are still free; a slot with queued plant jobs can't be stored |
 | **Jobs** button / J | Open or close the jobs panel: every job oldest first, with status, progress and Cancel |
 
 The farmer works 06:00–20:00. They take the oldest job they can reach, walk to it and work it;

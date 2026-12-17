@@ -1,5 +1,6 @@
 import type { Game } from '../game';
 import { ITEMS } from '../sim/items';
+import { reservedInPackSlot } from '../sim/planting';
 import { pendingPackSlots } from '../sim/transfers';
 import { shownActiveSlot } from './brush';
 import { useGame } from './useGame';
@@ -13,12 +14,14 @@ export function QuickBar({ game }: { game: Game }) {
     return JSON.stringify({
       slots: pack.slots,
       pending: [...pendingPackSlots(g.state)],
+      reserved: pack.slots.map((_, i) => reservedInPackSlot(g.state, i)),
       active: shownActiveSlot(g.activeSlot, pack),
     });
   });
-  const { slots, pending, active } = JSON.parse(key) as {
+  const { slots, pending, reserved, active } = JSON.parse(key) as {
     slots: ({ item: keyof typeof ITEMS; qty: number } | null)[];
     pending: number[];
+    reserved: number[];
     active: number | null;
   };
 
@@ -44,6 +47,7 @@ export function QuickBar({ game }: { game: Game }) {
               <>
                 <span>{ITEMS[s.item].name}</span>
                 <span class="qty">{s.qty}</span>
+                {reserved[i]! > 0 && <span class="reserved">{s.qty - reserved[i]!} free</span>}
               </>
             )}
           </button>

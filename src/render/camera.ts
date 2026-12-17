@@ -50,6 +50,10 @@ export function screenToWorld(cam: Camera, sx: number, sy: number): { x: number;
   return { x: cam.x + sx / cam.zoom, y: cam.y + sy / cam.zoom };
 }
 
+export function worldToScreen(cam: Camera, wx: number, wy: number): { x: number; y: number } {
+  return { x: (wx - cam.x) * cam.zoom, y: (wy - cam.y) * cam.zoom };
+}
+
 /** Moves the camera by a screen-space delta (e.g. a mouse drag). */
 export function panBy(cam: Camera, dxScreen: number, dyScreen: number, view: Size, world: Size): Camera {
   return clampCamera({ ...cam, x: cam.x - dxScreen / cam.zoom, y: cam.y - dyScreen / cam.zoom }, view, world);
