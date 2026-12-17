@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'preact/compat';
 import type { Game } from '../game';
 import { JobsPanel } from './JobsPanel';
+import { MenuPanel } from './MenuPanel';
 import { NoticeView } from './NoticeView';
 import { QuickBar } from './QuickBar';
 import { StorageWindow } from './StorageWindow';
@@ -21,6 +22,7 @@ export function App({ game }: { game: Game }) {
       <Toolbar game={game} />
       <QuickBar game={game} />
       <NoticeView game={game} />
+      <MenuPanel game={game} />
       {DebugPanel && (
         <Suspense fallback={null}>
           <DebugPanel game={game} />

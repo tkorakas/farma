@@ -21,6 +21,9 @@ export function Toolbar({ game }: { game: Game }) {
         Bed
       </button>
       <span class="divider" />
+      <button title="Game menu: save, load, new game" onMouseDown={noFocus} onClick={() => game.setMenuOpen(true)}>
+        Menu
+      </button>
       <button
         class={jobsOpen ? 'active' : ''}
         aria-pressed={jobsOpen}
