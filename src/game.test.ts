@@ -85,7 +85,7 @@ describe('Game loading', () => {
     const store = new MemoryStore();
     const game = new Game(store);
     game.send({ type: 'placeBed', x: 20, y: 10, w: 2, h: 2 });
-    game.send({ type: 'orderDig', bedId: getStructureAt(game.state.map, 13, 7)!.id });
+    game.send({ type: 'orderDig', bedId: getStructureAt(game.state.map, 14, 7)!.id });
     game.send({ type: 'setSpeed', speed: 2 });
     play(game, 30);
     expect(game.state.jobs.length).toBe(1);

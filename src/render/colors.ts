@@ -7,12 +7,17 @@ export const BACKGROUND = 0x193c3e;
 export const TERRAIN_COLORS: Record<Terrain, number> = {
   [Terrain.Grass]: 0x3e8948,
   [Terrain.Path]: 0xe4a672,
+  [Terrain.Yard]: 0x63c74d,
 };
+/** Wild grass of the border outside the farm (fallback colour). */
+export const WILD_COLOR = 0x265c42;
 
 export const STRUCTURE_COLORS: Record<StructureKind, number> = {
   farmhouse: 0xbe4a2f,
   stand: 0xfeae34,
   bed: 0xc28569,
+  fence: 0xb86f50,
+  gate: 0x733e39,
 };
 
 export const BED_COLORS: Record<BedState, number> = {

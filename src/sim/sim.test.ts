@@ -189,7 +189,7 @@ describe('determinism', () => {
       if (s.tick === 700) enqueue(s, { type: 'setSpeed', speed: 2 });
       if (s.tick === 1500) enqueue(s, { type: 'setSpeed', speed: 1 });
       // Beds: dig a starting bed, place a new one and dig it, and order one off shift (21:40).
-      if (s.tick === 50) enqueue(s, { type: 'orderDig', bedId: getStructureAt(s.map, 13, 7)!.id });
+      if (s.tick === 50) enqueue(s, { type: 'orderDig', bedId: getStructureAt(s.map, 14, 7)!.id });
       if (s.tick === 60) enqueue(s, { type: 'placeBed', x: 20, y: 3, w: 2, h: 2 });
       if (s.tick === 61) enqueue(s, { type: 'orderDig', bedId: getStructureAt(s.map, 20, 3)!.id });
       // Inventory: seed the farmhouse, fetch (day), store back, and a fetch off shift.
@@ -203,7 +203,7 @@ describe('determinism', () => {
         enqueue(s, { type: 'orderPlant', bedId: bed.id, tile: 0, packSlot: 0 });
         enqueue(s, { type: 'orderPlant', bedId: bed.id, tile: 3, packSlot: 0 });
       }
-      if (s.tick === 940) enqueue(s, { type: 'orderDig', bedId: getStructureAt(s.map, 13, 11)!.id });
+      if (s.tick === 940) enqueue(s, { type: 'orderDig', bedId: getStructureAt(s.map, 14, 11)!.id });
       if (s.tick === targetTick) snapshot = serialize(s);
     };
     const loop = new SimLoop(running(1), undefined, onStep);

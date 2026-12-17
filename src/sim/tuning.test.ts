@@ -13,7 +13,7 @@ import { step } from './step';
 describe('balance config', () => {
   it('changing DIG_MINUTES_PER_TILE alone changes how long digging takes', () => {
     const state = createGame();
-    const bed = getStructureAt(state.map, 13, 7)!; // 3×2 = 6 tiles
+    const bed = getStructureAt(state.map, 14, 7)!; // 3×2 = 6 tiles
     enqueue(state, { type: 'orderDig', bedId: bed.id });
     step(state);
     // 6 tiles × 40 minutes (the default 20 would give 120).

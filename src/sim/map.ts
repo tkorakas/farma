@@ -6,22 +6,32 @@ export const MAP_HEIGHT = 30;
 export const Terrain = {
   Grass: 0,
   Path: 1,
+  /** The green ground inside the farmhouse fence: walkable, but no beds. */
+  Yard: 2,
 } as const;
 export type Terrain = (typeof Terrain)[keyof typeof Terrain];
 
 export const TERRAIN_NAMES: Record<Terrain, string> = {
   [Terrain.Grass]: 'Grass',
   [Terrain.Path]: 'Dirt path',
+  [Terrain.Yard]: 'Yard',
 };
+
+/** Whether a stored terrain byte is a known terrain. */
+export function isTerrain(value: number): value is Terrain {
+  return Object.values(Terrain).includes(value as Terrain);
+}
 
 export type TilePos = { x: number; y: number };
 
-export type StructureKind = 'farmhouse' | 'stand' | 'bed';
+export type StructureKind = 'farmhouse' | 'stand' | 'bed' | 'fence' | 'gate';
 
 export const STRUCTURE_NAMES: Record<StructureKind, string> = {
   farmhouse: 'Farmhouse',
   stand: 'Roadside stand',
   bed: 'Bed',
+  fence: 'Fence',
+  gate: 'Gate',
 };
 
 export type BedState = 'untilled' | 'dug';

@@ -8,14 +8,14 @@ import { SimLoop } from './loop';
 import { createGame, enqueue, type GameState } from './state';
 import { step, type SimEvent } from './step';
 
-// Starting layout: door at (10,9); bed A (13,7) 3×2 is 4 tiles away, bed B (13,11) 4×3 is 5 away.
+// Starting layout: door at (10,9) in the yard; bed A (14,7) 3×2 is 5 tiles away, bed B (14,11) 4×3 is 6 away.
 function setup() {
   const state = createGame();
   enqueue(state, { type: 'setSpeed', speed: 1 });
   const house = Object.values(state.map.structures).find((s) => s.kind === 'farmhouse')!;
   const door = doorTile(house);
-  const bedA = getStructureAt(state.map, 13, 7)!;
-  const bedB = getStructureAt(state.map, 13, 11)!;
+  const bedA = getStructureAt(state.map, 14, 7)!;
+  const bedB = getStructureAt(state.map, 14, 11)!;
   const farmer = state.farmers[0]!;
   return { state, door, bedA, bedB, farmer };
 }
@@ -56,7 +56,7 @@ describe('farmer', () => {
   it('walks a path in exactly its length in steps, one tile per step', () => {
     const { state, door, bedA, farmer } = setup();
     const path = findPath(state.map, door, footprintTiles(bedA))!;
-    expect(path).toHaveLength(4);
+    expect(path).toHaveLength(5);
     dig(state, bedA);
     for (let i = 0; i < path.length; i++) {
       step(state);
@@ -151,7 +151,7 @@ describe('orderDig / cancelJob commands', () => {
 
   it('both commands apply while paused, without unpausing', () => {
     const loop = new SimLoop(createGame());
-    const bed = getStructureAt(loop.state.map, 13, 7)!;
+    const bed = getStructureAt(loop.state.map, 14, 7)!;
     enqueue(loop.state, { type: 'orderDig', bedId: bed.id });
     loop.frame(16);
     expect(loop.state.jobs).toHaveLength(1);

@@ -1,5 +1,5 @@
 import type { GameState } from './state';
-import { NO_STRUCTURE, type FarmMap } from './map';
+import { isTerrain, NO_STRUCTURE, Terrain, type FarmMap } from './map';
 import { PLANTS } from '../plants';
 import { newPlant } from './lifecycle';
 
@@ -228,7 +228,8 @@ function restore(raw: Record<string, unknown>): GameState {
   const farmMap: FarmMap = {
     width,
     height,
-    terrain: Uint8Array.from(m.terrain as number[]),
+    // A terrain this version does not know (e.g. from a later one) loads as grass.
+    terrain: Uint8Array.from(m.terrain as number[], (t) => (isTerrain(t) ? t : Terrain.Grass)),
     structureId,
     structures: structures as FarmMap['structures'],
     nextStructureId: m.nextStructureId as number,

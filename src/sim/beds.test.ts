@@ -4,7 +4,7 @@ import { PLANTS } from '../plants';
 import { ITEMS } from './items';
 import { newPlant } from './lifecycle';
 import { doorTile, generateStartingLayout } from './layout';
-import { createMap, getStructureAt, isWalkable, type Structure } from './map';
+import { createMap, getStructureAt, isWalkable, setTerrain, Terrain, type Structure } from './map';
 import { findPath } from './pathfinding';
 import { createGame, enqueue } from './state';
 import { step } from './step';
@@ -27,7 +27,8 @@ describe('bed structure', () => {
 });
 
 describe('canPlaceBed / placeBed', () => {
-  // Starting layout: farmhouse at (8,6) 4×3, path down x=10 from y=9, starting bed at (13,7) 3×2.
+  // Starting layout: farmhouse at (8,6) 4×3 in a fenced yard (x 6..13, y 4..10), path down x=10 from y=9,
+  // starting beds at (14,7) 3×2 and (14,11) 4×3.
   const map = generateStartingLayout();
 
   it('accepts free grass, 1×1 up to 6×6', () => {
@@ -38,6 +39,13 @@ describe('canPlaceBed / placeBed', () => {
 
   it('rejects a path tile', () => {
     expect(canPlaceBed(map, 9, 12, 3, 1)).toBe(false);
+  });
+
+  it('rejects a yard tile', () => {
+    const yard = createMap();
+    setTerrain(yard, 4, 4, Terrain.Yard);
+    expect(canPlaceBed(yard, 3, 3, 3, 3)).toBe(false);
+    expect(canPlaceBed(yard, 5, 5, 2, 2)).toBe(true);
   });
 
   it('rejects overlapping a structure', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deserialize, SAVE_VERSION, SaveError, serialize } from './snapshot';
 import { createGame, enqueue, type GameState } from './state';
 import { step, applyCommands } from './step';
-import { getStructureAt } from './map';
+import { getStructureAt, isWalkable, Terrain } from './map';
 import { addItems } from './inventory';
 import { findStorage } from './transfers';
 import { nextFloat } from './rng';
@@ -20,14 +20,14 @@ function run(state: GameState, steps: number): void {
 function busyGame(): GameState {
   const state = createGame(7);
   addItems(findStorage(state)!.inventory!, 'wheatSeeds', 20);
-  const bed = getStructureAt(state.map, 13, 7)!;
+  const bed = getStructureAt(state.map, 14, 7)!;
   enqueue(state, { type: 'setSpeed', speed: 2 });
   enqueue(state, { type: 'placeBed', x: 20, y: 10, w: 2, h: 2 });
   enqueue(state, { type: 'orderDig', bedId: bed.id });
   enqueue(state, { type: 'orderFetch', fromSlot: 0 });
   run(state, 400);
   for (let i = 0; i < 5; i++) nextFloat(state.rng);
-  enqueue(state, { type: 'orderDig', bedId: getStructureAt(state.map, 13, 11)!.id });
+  enqueue(state, { type: 'orderDig', bedId: getStructureAt(state.map, 14, 11)!.id });
   run(state, 30);
   enqueue(state, { type: 'togglePause' }); // left in the queue
   return state;
@@ -89,7 +89,7 @@ describe('snapshot', () => {
       (s) => (s.farmers = []),
       (s) => (s.jobs = 'none'),
       (s) => (s.clock.minute = 5000),
-      (s) => (s.map.structures[3].crops = []),
+      (s) => ((Object.values(s.map.structures) as Raw[]).find((x) => x.kind === 'bed')!.crops = []),
     ];
     for (const mutate of mutations) {
       const data = JSON.parse(serialize(busyGame()));
@@ -113,7 +113,7 @@ describe('snapshot', () => {
 
   it('round trips planted tiles with their growth', () => {
     const state = createGame(3);
-    const bed = getStructureAt(state.map, 13, 7)!;
+    const bed = getStructureAt(state.map, 14, 7)!;
     bed.bed = 'dug';
     bed.crops![0] = { ...newPlant(PLANTS.tomato, 5), grown: 900, stalled: 12 };
     bed.crops![1] = { ...newPlant(PLANTS.wheat, 0), dead: true };
@@ -129,7 +129,7 @@ describe('snapshot', () => {
       (p: Record<string, unknown>) => (p.dead = 'no'),
     ]) {
       const state = createGame(3);
-      const bed = getStructureAt(state.map, 13, 7)!;
+      const bed = getStructureAt(state.map, 14, 7)!;
       bed.crops![0] = newPlant(PLANTS.wheat, 0);
       const data = JSON.parse(serialize(state));
       mutate(data.state.map.structures[bed.id].crops[0]);
@@ -137,9 +137,31 @@ describe('snapshot', () => {
     }
   });
 
+  it('loads an old-layout save with no yard, fence or gate, and keeps its layout', () => {
+    const state = createGame(3);
+    const data = JSON.parse(serialize(state));
+    // The layout before the fenced yard: no fence or gate, grass where the yard is.
+    const structures = data.state.map.structures as Record<string, { kind: string }>;
+    for (const [id, s] of Object.entries(structures)) if (s.kind === 'fence' || s.kind === 'gate') delete structures[id];
+    const terrain = data.state.map.terrain as number[];
+    data.state.map.terrain = terrain.map((t) => (t === Terrain.Yard ? Terrain.Grass : t));
+    const loaded = deserialize(JSON.stringify(data));
+    const kinds = Object.values(loaded.map.structures).map((s) => s.kind);
+    expect(kinds).not.toContain('fence');
+    expect(kinds).not.toContain('gate');
+    expect(loaded.map.terrain.includes(Terrain.Yard)).toBe(false);
+    expect(isWalkable(loaded.map, 10, 10)).toBe(true);
+  });
+
+  it('loads an unknown terrain value as grass', () => {
+    const data = JSON.parse(serialize(createGame(3)));
+    data.state.map.terrain[0] = 9;
+    expect(deserialize(JSON.stringify(data)).map.terrain[0]).toBe(Terrain.Grass);
+  });
+
   it('migrates a version 1 save: planted crops become fresh plants', () => {
     const state = createGame(3);
-    const bed = getStructureAt(state.map, 13, 7)!;
+    const bed = getStructureAt(state.map, 14, 7)!;
     bed.bed = 'dug';
     bed.crops![0] = newPlant(PLANTS.wheat, 0);
     state.tick = 321;
