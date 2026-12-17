@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { canPlaceBed, dragRect, placeBed } from './beds';
+import { bedTileAt, bedTileIndex, canPlaceBed, dragRect, footprintTiles, placeBed } from './beds';
+import { ITEMS } from './items';
 import { doorTile, generateStartingLayout } from './layout';
 import { createMap, getStructureAt, isWalkable, type Structure } from './map';
 import { findPath } from './pathfinding';
@@ -94,5 +95,39 @@ describe('starting beds', () => {
       for (let y = bed.y; y < bed.y + bed.h; y++) for (let x = bed.x; x < bed.x + bed.w; x++) tiles.push({ x, y });
       expect(findPath(map, doorTile(house), tiles)).not.toBeNull();
     }
+  });
+});
+
+describe('bed crops', () => {
+  it('a new bed has every tile empty', () => {
+    const map = createMap();
+    const bed = placeBed(map, 2, 2, 3, 2)!;
+    expect(bed.crops).toHaveLength(6);
+    expect(bed.crops!.every((c) => c === null)).toBe(true);
+  });
+
+  it('tile index round-trips and matches footprint order', () => {
+    const bed = placeBed(createMap(), 5, 4, 3, 2)!;
+    const tiles = footprintTiles(bed);
+    tiles.forEach((t, i) => {
+      expect(bedTileIndex(bed, t.x, t.y)).toBe(i);
+      expect(bedTileAt(bed, i)).toEqual(t);
+    });
+    expect(bedTileIndex(bed, 4, 4)).toBe(-1);
+    expect(bedTileIndex(bed, 8, 4)).toBe(-1);
+  });
+
+  it('only seeds have a crop', () => {
+    expect(ITEMS.wheatSeeds.seedCrop).toBe('wheat');
+    expect(ITEMS.tomatoSeeds.seedCrop).toBe('tomato');
+    expect(ITEMS.fertilizer.seedCrop).toBeUndefined();
+    expect(ITEMS.eggs.seedCrop).toBeUndefined();
+  });
+
+  it('round-trips through JSON with crops', () => {
+    const map = createMap();
+    const bed = placeBed(map, 1, 1, 2, 1)!;
+    bed.crops![1] = { crop: 'tomato' };
+    expect(JSON.parse(JSON.stringify(bed))).toEqual(bed);
   });
 });

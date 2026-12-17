@@ -2,6 +2,7 @@ import { addItems, canAdd, createInventory, removeFromSlot, type Inventory } fro
 import { ITEMS } from './items';
 import { createJob, type FetchDetails, type Job, type StoreDetails } from './jobs';
 import type { Structure } from './map';
+import { reservedInPackSlot } from './planting';
 import type { GameState } from './state';
 
 /** The structure that stores goods. The farmhouse is the only one for now. */
@@ -69,6 +70,7 @@ export function orderStore(state: GameState, packSlot: number): Job | null {
   const farmer = state.farmers[0];
   const stack = farmer?.pack.slots[packSlot];
   if (!house?.inventory || !farmer || !stack || pendingPackSlots(state).has(packSlot)) return null;
+  if (reservedInPackSlot(state, packSlot) > 0) return null;
   if (!canAdd(storageAfterQueuedStores(state, house.inventory), stack.item, stack.qty)) return null;
   return createJob(state, 'store', house.id, { fromSlot: packSlot });
 }

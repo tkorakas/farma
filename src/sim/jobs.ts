@@ -4,10 +4,11 @@ import { doorTile } from './layout';
 import type { TilePos } from './map';
 import { findPath } from './pathfinding';
 import type { GameState } from './state';
+import { plantComplete, plantIsValid, plantWorkSpots } from './planting';
 import { fetchComplete, fetchIsValid, storeComplete, storeIsValid } from './transfers';
-import { DIG_MINUTES_PER_TILE, TRANSFER_MINUTES } from './tuning';
+import { DIG_MINUTES_PER_TILE, PLANT_MINUTES, TRANSFER_MINUTES } from './tuning';
 
-export type JobType = 'dig' | 'fetch' | 'store';
+export type JobType = 'dig' | 'fetch' | 'store' | 'plant';
 
 /** Farmhouse slot to pack slot. */
 export interface FetchDetails {
@@ -20,20 +21,26 @@ export interface FetchDetails {
 export interface StoreDetails {
   fromSlot: number;
 }
-export type JobDetails = FetchDetails | StoreDetails;
+/** Plants one seed from a pack slot on one tile of the target bed (`tile` indexes the bed's `crops`). */
+export interface PlantDetails {
+  tile: number;
+  item: ItemType;
+  packSlot: number;
+}
+export type JobDetails = FetchDetails | StoreDetails | PlantDetails;
 /** Done and cancelled jobs are removed from the queue, so only these two are stored. */
 export type JobStatus = 'queued' | 'inProgress';
 
 export interface Job {
   id: number;
   type: JobType;
-  /** Structure id the job acts on. */
+  /** Structure id the job acts on (for plant jobs, the bed; the tile is in `details`). */
   target: number;
   status: JobStatus;
   /** Game minutes of work done so far. */
   workDone: number;
   createdTick: number;
-  /** What a job needs beyond its target (fetch and store). Dig jobs have none. */
+  /** What a job needs beyond its target (fetch, store and plant). Dig jobs have none. */
   details?: JobDetails;
 }
 
@@ -88,6 +95,13 @@ export const JOB_HANDLERS: Record<JobType, JobHandler> = {
     workSpots: transferSpots,
     isValid: storeIsValid,
     complete: storeComplete,
+  },
+  plant: {
+    name: 'Plant',
+    workRequired: () => PLANT_MINUTES,
+    workSpots: plantWorkSpots,
+    isValid: plantIsValid,
+    complete: plantComplete,
   },
 };
 

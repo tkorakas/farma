@@ -8,6 +8,9 @@ export const WORK_END_MINUTE = 20 * 60;
 /** Game minutes of work to dig one bed tile. */
 export const DIG_MINUTES_PER_TILE = 20;
 
+/** Game minutes of work to plant one seed. */
+export const PLANT_MINUTES = 10;
+
 /** Largest bed side length, in tiles. */
 export const BED_MAX_SIZE = 6;
 

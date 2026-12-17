@@ -194,6 +194,12 @@ describe('determinism', () => {
       if (s.tick === 31) enqueue(s, { type: 'orderFetch', fromSlot: 0 });
       if (s.tick === 400) enqueue(s, { type: 'orderStore', packSlot: 0 });
       if (s.tick === 945) enqueue(s, { type: 'orderFetch', fromSlot: 0 });
+      // Planting: two tiles of the new bed, once it is dug, with seeds from pack slot 0.
+      if (s.tick === 320) {
+        const bed = getStructureAt(s.map, 20, 3)!;
+        enqueue(s, { type: 'orderPlant', bedId: bed.id, tile: 0, packSlot: 0 });
+        enqueue(s, { type: 'orderPlant', bedId: bed.id, tile: 3, packSlot: 0 });
+      }
       if (s.tick === 940) enqueue(s, { type: 'orderDig', bedId: getStructureAt(s.map, 13, 11)!.id });
       if (s.tick === targetTick) snapshot = serialize(s);
     };
@@ -233,6 +239,10 @@ describe('determinism', () => {
     // A and the new bed are dug on day 1; B, ordered off shift, is dug during day 2.
     expect(bedStates).toEqual(['dug', 'dug', 'dug']);
     expect(end.jobs).toEqual([]);
-    expect(end.farmers[0].pack.slots[0]).toEqual({ item: 'wheatSeeds', qty: 20 });
+    const newBed = (Object.values(end.structures) as { kind: string; x: number; crops?: unknown[] }[]).find(
+      (st) => st.kind === 'bed' && st.x === 20,
+    )!;
+    expect(newBed.crops).toEqual([{ crop: 'wheat' }, null, null, { crop: 'wheat' }]);
+    expect(end.farmers[0].pack.slots[0]).toEqual({ item: 'wheatSeeds', qty: 18 });
   });
 });

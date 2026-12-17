@@ -29,7 +29,10 @@ export function canPlaceBed(map: FarmMap, x: number, y: number, w: number, h: nu
 export function placeBed(map: FarmMap, x: number, y: number, w: number, h: number): Structure | null {
   if (!canPlaceBed(map, x, y, w, h)) return null;
   const bed = placeStructure(map, 'bed', x, y, w, h, false);
-  if (bed) bed.bed = 'untilled';
+  if (bed) {
+    bed.bed = 'untilled';
+    bed.crops = Array.from({ length: w * h }, () => null);
+  }
   return bed;
 }
 
@@ -38,6 +41,17 @@ export function footprintTiles(s: Structure): TilePos[] {
   const tiles: TilePos[] = [];
   for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) tiles.push({ x, y });
   return tiles;
+}
+
+/** Index into a bed's `crops` for a tile, matching `footprintTiles` order. -1 if the tile is outside the bed. */
+export function bedTileIndex(bed: Structure, x: number, y: number): number {
+  if (x < bed.x || y < bed.y || x >= bed.x + bed.w || y >= bed.y + bed.h) return -1;
+  return (y - bed.y) * bed.w + (x - bed.x);
+}
+
+/** The tile at a `crops` index. The inverse of `bedTileIndex`. */
+export function bedTileAt(bed: Structure, index: number): TilePos {
+  return { x: bed.x + (index % bed.w), y: bed.y + Math.floor(index / bed.w) };
 }
 
 /**

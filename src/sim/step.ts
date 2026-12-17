@@ -6,6 +6,7 @@ import { createJob, findJob, jobForTarget, removeJob } from './jobs';
 import { addItems } from './inventory';
 import { ITEMS } from './items';
 import type { GameState } from './state';
+import { orderPlant } from './planting';
 import { findStorage, orderFetch, orderStore } from './transfers';
 
 export type SimEvent =
@@ -40,6 +41,9 @@ function applyCommand(state: GameState, command: Command, events: SimEvent[]): v
       break;
     case 'orderStore':
       orderStore(state, command.packSlot);
+      break;
+    case 'orderPlant':
+      orderPlant(state, command.bedId, command.tile, command.packSlot);
       break;
     case 'debugGive':
       if (import.meta.env.DEV && Number.isInteger(command.qty) && command.qty > 0 && command.item in ITEMS) {
