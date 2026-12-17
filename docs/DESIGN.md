@@ -124,9 +124,13 @@ reputation system, events, research tree, sound, real art.
   - `render/` — Pixi views that read sim state.
   - `ui/` — HTML panels that read state and dispatch commands.
   - `commands` — every player action is a command object applied to sim (enables save/replay).
-- Save: serialize sim state to localStorage/IndexedDB.
+- Save/load, in three layers:
+  - `sim/snapshot.ts` — `serialize` / `deserialize` between `GameState` and versioned JSON text (`SAVE_VERSION`). Pure, no I/O. Unreadable saves (newer or unknown version, corrupt) throw a typed `SaveError` before anything is replaced. When the state shape changes, bump the version and add a migration; a snapshot test of a fresh game's shape fails to remind you.
+  - `persistence/` — the async `SaveStore` interface (`list`, `get`, `put`, `delete`) with `MemoryStore` (tests) and `IndexedDbStore` (browser). Stores treat the save text as opaque and keep a `SaveMeta` (id, day, savedAt, version) beside it. **A future server backend only has to implement `SaveStore`** (for example over HTTP); game code and save data do not change. **A game has exactly one save** (id `game`); the player never names, picks or deletes saves. If several games are added later, each gets its own id, still with one save each.
+  - `Game` — takes a `SaveStore`; saves itself on every new day, 1.5 s after the last command (at most 10 s apart during a burst) and when the page is hidden or closed (IndexedDB writes can be cut off while a page unloads, so that save is also stashed synchronously in `localStorage` and moved into the store at the next startup; serialized synchronously, written in the background, writes queued in order; held while the startup menu is open so a fresh game cannot overwrite the real save); `savedGame()`, `load()`, `loadState(state)` (swaps the state, rebuilds the loop and views, resets UI state, pauses at the saved speed). Storage failures become notices and never stop the sim. The menu (New Game, Continue) opens on startup and from the toolbar.
 - Later desktop/Steam build via Tauri or Electron.
 - Tests: Vitest for sim (economy, growth, jobs).
+- Balance: every pacing or money number (work durations, growth times, prices, costs, loan terms, capacities) lives in `src/sim/tuning.ts`; sim rules import from it and never embed such numbers.
 
 ## 10. Milestones
 
@@ -136,4 +140,4 @@ reputation system, events, research tree, sound, real art.
 4. **Economy**: stand, cash, loan, ledger, bankruptcy.
 5. **World map**: bike trip, town market & shop, price pressure.
 6. **Truck & city contract**, grants chain → MVP complete.
-7. **Balance pass & save/load.**
+7. **Balance pass & save/load.** Save/load is done (see §9); the balance pass is in `add-save-load-and-balance`.
