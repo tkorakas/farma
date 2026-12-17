@@ -11,4 +11,6 @@ export type Command =
   | { type: 'orderStore'; packSlot: number }
   | { type: 'cancelJob'; jobId: number }
   /** Dev builds only: puts items into the farmhouse. Ignored in production. */
-  | { type: 'debugGive'; item: ItemType; qty: number };
+  | { type: 'debugGive'; item: ItemType; qty: number }
+  /** Dev builds only: empties every farmhouse slot. Ignored in production. */
+  | { type: 'debugClearStorage' };

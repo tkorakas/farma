@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { addItems } from './inventory';
 import { JOB_HANDLERS } from './jobs';
 import { doorTile } from './layout';
@@ -191,5 +191,63 @@ describe('interleaved orders', () => {
     const total = [...storage.slots, ...pack.slots].reduce((n, s) => n + (s?.qty ?? 0), 0);
     expect(total).toBe(70);
     expect(pack.slots[1]).toEqual({ item: 'wheatSeeds', qty: 20 });
+  });
+});
+
+describe('debug commands', () => {
+  it('debugGive ignores quantities that are not positive whole numbers', () => {
+    const { state, storage } = setup();
+    for (const qty of [-5, 0, 2.5, NaN]) {
+      enqueue(state, { type: 'debugGive', item: 'wheatSeeds', qty });
+    }
+    step(state);
+    expect(storage.slots.every((s) => s === null)).toBe(true);
+    enqueue(state, { type: 'debugGive', item: 'wheatSeeds', qty: 70 });
+    step(state);
+    expect(storage.slots[0]).toEqual({ item: 'wheatSeeds', qty: 50 });
+    expect(storage.slots[1]).toEqual({ item: 'wheatSeeds', qty: 20 });
+  });
+
+  it('debugClearStorage empties every slot, also while paused', () => {
+    const { state, storage } = setup();
+    state.clock.paused = true;
+    addItems(storage, 'wheatSeeds', 70);
+    addItems(storage, 'eggs', 20);
+    addItems(storage, 'fertilizer', 5);
+    enqueue(state, { type: 'debugClearStorage' });
+    step(state);
+    expect(storage.slots).toHaveLength(30);
+    expect(storage.slots.every((s) => s === null)).toBe(true);
+  });
+
+  it('debugClearStorage drops a queued fetch and leaves the pack alone', () => {
+    const { state, storage, pack } = setup();
+    addItems(storage, 'wheatSeeds', 20);
+    pack.slots[4] = { item: 'fertilizer', qty: 3 };
+    enqueue(state, { type: 'orderFetch', fromSlot: 0 });
+    step(state);
+    expect(state.jobs).toHaveLength(1);
+    enqueue(state, { type: 'debugClearStorage' });
+    step(state);
+    expect(state.jobs).toHaveLength(0);
+    expect(pack.slots[4]).toEqual({ item: 'fertilizer', qty: 3 });
+    expect(pack.slots.filter((s) => s !== null)).toHaveLength(1);
+  });
+
+  it('ignores debug commands in production builds', () => {
+    vi.stubEnv('DEV', false);
+    try {
+      const { state, storage } = setup();
+      addItems(storage, 'eggs', 12);
+      const before = JSON.stringify(storage);
+      enqueue(state, { type: 'debugGive', item: 'wheatSeeds', qty: 10 });
+      step(state);
+      expect(JSON.stringify(storage)).toBe(before);
+      enqueue(state, { type: 'debugClearStorage' });
+      step(state);
+      expect(JSON.stringify(storage)).toBe(before);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

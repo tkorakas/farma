@@ -4,6 +4,7 @@ import type { Command } from './commands';
 import { updateFarmers } from './farmer';
 import { createJob, findJob, jobForTarget, removeJob } from './jobs';
 import { addItems } from './inventory';
+import { ITEMS } from './items';
 import type { GameState } from './state';
 import { findStorage, orderFetch, orderStore } from './transfers';
 
@@ -41,9 +42,16 @@ function applyCommand(state: GameState, command: Command, events: SimEvent[]): v
       orderStore(state, command.packSlot);
       break;
     case 'debugGive':
-      if (import.meta.env.DEV) {
+      if (import.meta.env.DEV && Number.isInteger(command.qty) && command.qty > 0 && command.item in ITEMS) {
         const inv = findStorage(state)?.inventory;
         if (inv) addItems(inv, command.item, command.qty);
+      }
+      break;
+    case 'debugClearStorage':
+      // Fetch jobs from the emptied slots become invalid and are dropped by updateFarmers.
+      if (import.meta.env.DEV) {
+        const inv = findStorage(state)?.inventory;
+        if (inv) inv.slots.fill(null);
       }
       break;
     case 'cancelJob':
