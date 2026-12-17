@@ -16,7 +16,10 @@ Built with TypeScript, [PixiJS](https://pixijs.com/) (map rendering) and
 
 Early development. What works today:
 
-- A 40×30 tile farm with a farmhouse, a roadside stand and a dirt path; pan and zoom camera.
+- A 40×30 tile farm inside a wooden fence, with a farmhouse and its yard, a roadside stand by the
+  gate, and a dirt path from the door out through the gate to the road; pan and zoom camera, which
+  can scroll a little past the farm edge over the wild grass around it. The farmhouse, stand, fence,
+  grass, yard, path and beds are drawn from sprite sheets, with flat colours as a fallback.
 - A game clock (Day N, HH:MM) with pause and 1×/2×/4× speed; nights are fast-forwarded.
 - **The farmer**, who walks the map with A* pathfinding and works 06:00–20:00.
 - **A job queue**: orders are queued first-in, first-out; the farmer takes the oldest job they
@@ -71,7 +74,7 @@ pnpm run build    # typecheck + production build into dist/
 | Click a tile | Inspect it (Esc closes) |
 | Space | Pause / resume |
 | 1 / 2 / 3 | 1× / 2× / 4× speed (also unpauses) |
-| **Bed** button (bottom toolbar) | Bed tool: left-drag on free grass to mark out a bed, up to 6×6 (green preview = valid, red = invalid). Esc or right-click leaves the tool |
+| **Bed** button (bottom toolbar) | Bed tool: left-drag on free grass (not path or yard) to mark out a bed, up to 6×6 (green preview = valid, red = invalid). Esc or right-click leaves the tool |
 | **Dig** (tile panel, on an untilled bed) | Queue a dig job for that bed; works while paused |
 | Click a farmhouse tile | Open the storage window: click a usable stack (seeds, fertilizer) to queue a fetch into the farmer's pack; Esc or × closes |
 | Quick bar (bottom centre) | Left-click a filled slot to select it as the brush (click again to clear); seeds paint plant orders. Right-click a filled slot to queue a store back to the farmhouse. Dashed slots have a fetch or store pending |

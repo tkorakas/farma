@@ -56,7 +56,7 @@ Materials that touch each other must differ in **lightness**, not only in hue (e
 | Small animal (chicken) | ~10 x 10 px | |
 | Crop | fits in one tile; ripe stage <= 20 px tall | Each growth stage is its own frame |
 | Prop (crate, bag) | <= 24 x 24 px | Sits on the ground row, not floating |
-| Building | whole tiles wide | Roof + one front wall face; may rise into the tiles above |
+| Building | whole tiles wide | Roof + one front wall face; may rise into the tiles above (see Buildings) |
 
 Leave a 1-2 px margin inside the frame except where a part is meant to overlap a neighbouring tile.
 
@@ -68,6 +68,24 @@ Leave a 1-2 px margin inside the frame except where a part is meant to overlap a
 - No dithering or anti-aliasing on anything smaller than 32 px.
 - At most **~10 colours per character**, outline included, plus up to 3 more for a held tool (the farmer's hoe uses 2 metal steps and a light wood handle).
 - Clean lines: equal steps on straight diagonals, gradual steps on curves, no stray single pixels, no double-thick corners on 1 px lines.
+
+## Buildings
+
+- A building's frame is its footprint in whole tiles, plus extra tile rows on top when the roof rises above it. **The frame's bottom edge is the footprint's bottom edge.**
+- Show the roof and one front wall. The door sits on the bottom edge, on the tile the path or door tile meets.
+- Roofs use the brick ramp; rows nearest the ridge take the light step, the eave a wood fascia and a shadow line on the wall below.
+- Buildings get the 1 px `#181425` outline like props.
+
+## Tilesets (ground, path, beds, fences)
+
+- **Ground tiles have no outline** and must tile without seams: anything near a tile edge must match the same edge of every tile that can sit next to it. Keep decorations (tufts, plants) 2 px off the edge.
+- **Variants** of one ground type share the same base colour and differ only in small details, so mixed variants read as one surface.
+- **Edges come from neighbours.** Path edges and bed rims are drawn only on sides facing a different tile (16 mask frames per set). Edge shapes along a side are the same in every frame, so a straight run lines up across tiles.
+- The yard is decorated with greens only (grass ramp): no flowers, crops or other hues.
+- **Wild grass** outside the farm sits one step darker (`#265c42` base) with long `#3e8948` blades and `#63c74d` tips, so the farm edge reads at a glance.
+- **Path edges** are shallow (1-3 px of grass) and change by at most 1 px between neighbouring columns, so the path reads as a smooth strip, not a scalloped one.
+- Dug soil furrows run across the bed in a fixed 8 px period with 1 px dark grooves, so crop outlines stay readable on top.
+- Fences are props: outlined, but drawn as one joined scene and cut into pieces so the outline never appears where two pieces meet.
 
 ## Facing and pivot
 
