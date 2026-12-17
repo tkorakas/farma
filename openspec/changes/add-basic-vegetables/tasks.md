@@ -13,10 +13,10 @@
 
 ## 3. Sprites
 
-- [ ] 3.1 Draw radish, lettuce and peas sheets (six 32x32 frames each) with the `make-sprite` skill; export `.aseprite`, `.png` and `.json` to `assets/sprites` and verify each in the running game at every stage, wilting and dead.
-- [ ] 3.2 Draw carrot, cucumber and beetroot sheets and verify the same way.
-- [ ] 3.3 Draw onion, cabbage, potato and pumpkin sheets and verify the same way.
-- [ ] 3.4 Replace the stand-in mappings in each `art.ts` with the real frame mapping; verify `plantArt.test.ts` and that no two sheets are byte-identical.
+- [x] 3.1 Draw radish, lettuce and peas sheets (six 32x32 frames each) with the `make-sprite` skill; export `.aseprite`, `.png` and `.json` to `assets/sprites` and verify each in the running game at every stage, wilting and dead.
+- [x] 3.2 Draw carrot, cucumber and beetroot sheets and verify the same way.
+- [x] 3.3 Draw onion, cabbage, potato and pumpkin sheets and verify the same way.
+- [x] 3.4 Replace the stand-in mappings in each `art.ts` with the real frame mapping; verify `plantArt.test.ts` and that no two sheets are byte-identical.
 
 ## 4. Knowledge entries
 
