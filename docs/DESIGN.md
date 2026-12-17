@@ -62,8 +62,27 @@ Produce → Sell → Invest → Expand reach → Produce more / better
 | Wheat | 6 days | low | never spoils | low |
 | Tomato | 3 days | high | 3 days | medium |
 
-- Soil tiles have a water level; dry soil stalls growth; long drought kills crops.
-- Lifecycle: plow → plant → (water) → grow → harvest → item in storage.
+- Each kind of plant is a **species** (`src/plants/<species>/`): stages with growth thresholds, how often it
+  must be watered, how long it survives without, harvest data and its own sprite sheet. Species are
+  stateless; a planted tile stores only `grown`, `wateredAt`, `harvestsLeft`, `stalled` and `dead`.
+- One lifecycle system advances every plant each game minute (day and night). A plant grows only while
+  its needs are met. An overdue need stalls growth, wilts the plant after half of its grace period and
+  kills it when the grace ends. Watering a wilting plant in time recovers it with its growth kept.
+- Starting numbers (days, in `tuning.ts`): wheat ripe in 6, water every 2, grace 1; tomato ripe in 3,
+  water every 1, grace 0.5, three harvests.
+- A thirsty plant shows a drop above its tile (calm blue, red with a glow once wilting). The tile panel
+  shows species, stage, progress and status.
+- Lifecycle: plow → plant → water → grow → harvest → item in storage. Every step is a player order.
+- **Care tools** (toolbar: Water, Harvest, Clear) are brushes like the seed brush: drag over bed tiles
+  to queue one job per tile. A tile that cannot take the order is skipped and one notice explains the
+  first skip. Water works on any living plant (watering early restarts its interval). Harvest needs a
+  ripe plant and room in the pack for the yield, counting harvests already queued. Clear needs a
+  spent or dead plant and empties the tile.
+- A harvest adds the yield to the pack. A plant that regrows (tomato) drops back to its `regrowTo`
+  growth with one harvest fewer; with none left, or no regrowth (wheat), it is **spent**: it stays on
+  the tile, needs nothing and shows withered until cleared.
+- A tile's hint, notice or panel offers the matching one-click action (Water, Harvest or Clear).
+  Times are `WATER_MINUTES`, `HARVEST_MINUTES` and `CLEAR_MINUTES` in `tuning.ts`.
 
 ### 6.4 Animals
 - **Chickens**: wander inside coop area, need food (wheat/feed) and water.

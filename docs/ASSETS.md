@@ -38,6 +38,15 @@ Character tags are named `<action>-<down|up|side>`. `side` faces right; the view
 
 An invalid sheet (missing tag, tag range outside the frames or reversed, unequal frame sizes, bad JSON) is rejected. The game still starts, logs one `console.error` naming the sheet and the problem, and the view keeps its primitive drawing.
 
+## Plant sheets
+
+Each plant species has `assets/sprites/<species>.{aseprite,png,json}`: 32x32 frames in a horizontal strip,
+one per growth stage (`seed`, `sprout`, `growing`, `ripe`) followed by `wilting` and `dead`, each also a
+one-frame tag. The species' `src/plants/<species>/art.ts` maps stage ids to frame indexes and names the
+wilting and dead frames; `src/plants/art.ts` lists every species. `loadAssets` loads each sheet once into
+`assets.plants[species]`. A sheet that fails to load logs one error and that species is drawn as a
+coloured marker. To add a species, add its sheet, its `art.ts` and one line in `src/plants/art.ts`.
+
 ## Adding a sheet for a new role
 
 1. Create `assets/sprites/<role>.aseprite`, tag its animations, export `.png` + `.json` as above.

@@ -26,7 +26,15 @@ Early development. What works today:
 - **Planting**: paint seeds from the quick bar onto dug beds; the farmer plants one tile at a time.
   Each tile of a bed holds its own crop.
 
-Next up: crop growth, watering and harvest, then chickens and storage.
+- **Plant lifecycle**: planted crops grow through stages, need water, wilt and die when neglected.
+  A drop above a tile shows a plant that needs water.
+
+- **Plant care**: the **Water**, **Harvest** and **Clear** tools in the toolbar are drag brushes over
+  bed tiles, one job per tile. Water thirsty plants (the drop hint), harvest ripe ones into the pack
+  (tomatoes regrow up to three times), and clear spent or dead plants so the tile can be planted
+  again. The tile panel and notices offer the same action as a button. Esc or right-click leaves a tool.
+
+Next up: chickens and storage.
 
 ## Requirements
 
@@ -79,6 +87,10 @@ to open the debug panel. Its **Items** section gives any item type and quantity 
 (Give is disabled with a "won't fit" hint when the amount doesn't fit), adds one full stack with
 "+1 stack", and clears storage with "Empty farmhouse". It works while paused and doesn't pause the
 game. Sections can be collapsed, and the key is ignored while typing in a field.
+
+Its **Plants** section has **Water all** (every living plant counts as just watered) and
+**Grow +1 day** (every living plant gains a game day of growth). Both also exist as the commands
+`debugWaterAll` and `debugGrowDay`.
 
 The console still works too: `game.debugGive('wheatSeeds', 70)` (also `tomatoSeeds`, `fertilizer`,
 `eggs`). Quantities must be positive whole numbers. None of this exists in production builds.
