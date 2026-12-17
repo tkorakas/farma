@@ -9,6 +9,7 @@ Built with TypeScript, [PixiJS](https://pixijs.com/) (map rendering) and
 
 - Game design: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Art assets and export contract: [`docs/ASSETS.md`](docs/ASSETS.md)
+- Knowledge book entries (how to write one): [`docs/KNOWLEDGE.md`](docs/KNOWLEDGE.md)
 - Specs and planned changes: [`openspec/`](openspec/) (see [Workflow](#workflow))
 
 ## Status
