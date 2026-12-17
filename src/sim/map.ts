@@ -1,3 +1,4 @@
+import type { Inventory } from './inventory';
 export const MAP_WIDTH = 40;
 export const MAP_HEIGHT = 30;
 
@@ -40,6 +41,8 @@ export interface Structure {
   solid: boolean;
   /** Soil state, present only on beds. */
   bed?: BedState;
+  /** Item storage, present on structures that store goods (the farmhouse). */
+  inventory?: Inventory;
 }
 
 export const NO_STRUCTURE = -1;

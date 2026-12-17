@@ -3,7 +3,9 @@ import { advanceMinute } from './clock';
 import type { Command } from './commands';
 import { updateFarmers } from './farmer';
 import { createJob, findJob, jobForTarget, removeJob } from './jobs';
+import { addItems } from './inventory';
 import type { GameState } from './state';
+import { findStorage, orderFetch, orderStore } from './transfers';
 
 export type SimEvent =
   | { type: 'newDay'; day: number }
@@ -32,6 +34,18 @@ function applyCommand(state: GameState, command: Command, events: SimEvent[]): v
       }
       break;
     }
+    case 'orderFetch':
+      orderFetch(state, command.fromSlot);
+      break;
+    case 'orderStore':
+      orderStore(state, command.packSlot);
+      break;
+    case 'debugGive':
+      if (import.meta.env.DEV) {
+        const inv = findStorage(state)?.inventory;
+        if (inv) addItems(inv, command.item, command.qty);
+      }
+      break;
     case 'cancelJob':
       if (findJob(state, command.jobId)) removeJob(state, command.jobId);
       break;

@@ -1,10 +1,26 @@
 import { footprintTiles } from './beds';
+import type { ItemType } from './items';
+import { doorTile } from './layout';
 import type { TilePos } from './map';
 import { findPath } from './pathfinding';
 import type { GameState } from './state';
-import { DIG_MINUTES_PER_TILE } from './tuning';
+import { fetchComplete, fetchIsValid, storeComplete, storeIsValid } from './transfers';
+import { DIG_MINUTES_PER_TILE, TRANSFER_MINUTES } from './tuning';
 
-export type JobType = 'dig';
+export type JobType = 'dig' | 'fetch' | 'store';
+
+/** Farmhouse slot to pack slot. */
+export interface FetchDetails {
+  item: ItemType;
+  qty: number;
+  fromSlot: number;
+  toSlot: number;
+}
+/** Pack slot to farmhouse storage (the whole stack). */
+export interface StoreDetails {
+  fromSlot: number;
+}
+export type JobDetails = FetchDetails | StoreDetails;
 /** Done and cancelled jobs are removed from the queue, so only these two are stored. */
 export type JobStatus = 'queued' | 'inProgress';
 
@@ -17,6 +33,8 @@ export interface Job {
   /** Game minutes of work done so far. */
   workDone: number;
   createdTick: number;
+  /** What a job needs beyond its target (fetch and store). Dig jobs have none. */
+  details?: JobDetails;
 }
 
 /** Per-type behaviour. A new job type is one new entry in JOB_HANDLERS. */
@@ -33,6 +51,11 @@ export interface JobHandler {
 function targetBed(state: GameState, job: Job) {
   const s = state.map.structures[job.target];
   return s && s.kind === 'bed' ? s : null;
+}
+
+function transferSpots(state: GameState, job: Job): TilePos[] {
+  const house = state.map.structures[job.target];
+  return house ? [doorTile(house)] : [];
 }
 
 export const JOB_HANDLERS: Record<JobType, JobHandler> = {
@@ -52,11 +75,26 @@ export const JOB_HANDLERS: Record<JobType, JobHandler> = {
       if (bed) bed.bed = 'dug';
     },
   },
+  fetch: {
+    name: 'Fetch',
+    workRequired: () => TRANSFER_MINUTES,
+    workSpots: transferSpots,
+    isValid: fetchIsValid,
+    complete: fetchComplete,
+  },
+  store: {
+    name: 'Store',
+    workRequired: () => TRANSFER_MINUTES,
+    workSpots: transferSpots,
+    isValid: storeIsValid,
+    complete: storeComplete,
+  },
 };
 
 /** Adds a job to the end of the queue. */
-export function createJob(state: GameState, type: JobType, target: number): Job {
+export function createJob(state: GameState, type: JobType, target: number, details?: JobDetails): Job {
   const job: Job = { id: state.nextJobId++, type, target, status: 'queued', workDone: 0, createdTick: state.tick };
+  if (details) job.details = details;
   state.jobs.push(job);
   state.revision++;
   return job;

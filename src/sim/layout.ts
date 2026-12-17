@@ -1,5 +1,7 @@
 import { placeBed } from './beds';
+import { createInventory } from './inventory';
 import { createMap, placeStructure, setTerrain, Terrain, type FarmMap, type Structure } from './map';
+import { FARMHOUSE_SLOTS } from './tuning';
 
 /**
  * The fixed starting farm: a farmhouse in the upper-left area, a roadside stand on the
@@ -10,6 +12,7 @@ export function generateStartingLayout(): FarmMap {
   const map = createMap();
 
   const house = placeStructure(map, 'farmhouse', 8, 6, 4, 3)!;
+  house.inventory = createInventory(FARMHOUSE_SLOTS);
   // Stand sits on the bottom edge of the farm, next to the road.
   const stand = placeStructure(map, 'stand', 24, map.height - 2, 3, 2)!;
 

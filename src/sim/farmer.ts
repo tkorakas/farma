@@ -1,9 +1,10 @@
+import { createInventory, type Inventory } from './inventory';
 import { findJob, JOB_HANDLERS, removeJob, type Job } from './jobs';
 import { isWalkable, type TilePos } from './map';
 import { findPath } from './pathfinding';
 import type { GameState } from './state';
 import type { SimEvent } from './step';
-import { IDLE_RESCAN_STEPS, WORK_END_MINUTE, WORK_START_MINUTE } from './tuning';
+import { IDLE_RESCAN_STEPS, PACK_SLOTS, WORK_END_MINUTE, WORK_START_MINUTE } from './tuning';
 
 export type FarmerActivity = 'idle' | 'walking' | 'working' | 'goingHome' | 'home';
 
@@ -20,6 +21,8 @@ export interface Farmer {
   activity: FarmerActivity;
   /** The farmhouse door tile: where the farmer goes home and comes out. */
   home: TilePos;
+  /** What the farmer carries: usable items only. */
+  pack: Inventory;
   /** Idle re-scan throttle: `state.revision` at the last failed scan, and the tick to scan again anyway. */
   scannedRevision: number;
   nextScanTick: number;
@@ -35,6 +38,7 @@ export function createFarmer(home: TilePos): Farmer {
     jobId: null,
     activity: 'idle',
     home: { ...home },
+    pack: createInventory(PACK_SLOTS),
     scannedRevision: -1,
     nextScanTick: 0,
   };
