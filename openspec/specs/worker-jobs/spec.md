@@ -51,11 +51,15 @@ The farmer SHALL work from 06:00 to 20:00 game time. At 20:00 the farmer stops t
 - **THEN** the job is queued and nothing works on it until 06:00
 
 ### Requirement: FIFO job queue
-The game SHALL keep one global queue of jobs ordered by creation time. A job has a type, a target and a status: queued, in progress, done or cancelled. Done and cancelled jobs leave the queue.
+The game SHALL keep one global queue of jobs ordered by creation time. A job has a type, a target and a status: queued, in progress, done or cancelled. A job may also carry details its type needs, such as an item, a quantity and inventory slots. Done and cancelled jobs leave the queue.
 
 #### Scenario: Order kept
 - **WHEN** the player orders job A and then job B
 - **THEN** the queue lists A before B, both with status queued
+
+#### Scenario: Job keeps its details
+- **WHEN** the player orders a fetch of 20 wheat seeds
+- **THEN** the queued job records the item, the quantity and the farmhouse and pack slots involved
 
 ### Requirement: Job assignment
 When the farmer is on shift and has no job, the farmer SHALL take the oldest queued job whose target they can reach. That job becomes in progress. Jobs the farmer cannot reach stay queued and are skipped.
@@ -97,7 +101,7 @@ The player SHALL be able to cancel any queued or in-progress job. A cancelled jo
 - **THEN** the job disappears from the jobs panel without unpausing the game
 
 ### Requirement: Jobs panel
-The player SHALL be able to open a jobs panel listing every job in the queue in FIFO order, showing its type, target, status (queued, in progress, or waiting because it cannot be reached) and progress, with a cancel button for each job.
+The player SHALL be able to open a jobs panel listing every job in the queue in FIFO order, showing its type, target, status (queued, in progress, or waiting because it cannot be reached) and progress, with a cancel button for each job. Jobs that move items also show the item and quantity.
 
 #### Scenario: Panel reflects queue
 - **WHEN** the player opens the jobs panel with two queued jobs
@@ -106,6 +110,10 @@ The player SHALL be able to open a jobs panel listing every job in the queue in 
 #### Scenario: Progress shown
 - **WHEN** the farmer is halfway through a job
 - **THEN** the jobs panel shows that job as in progress at about 50%
+
+#### Scenario: Transfer job described
+- **WHEN** a fetch of 20 wheat seeds is queued
+- **THEN** the jobs panel lists it as a fetch of 20 wheat seeds at the farmhouse
 
 ### Requirement: Job progress on the map
 While a job is in progress and has any progress, the game SHALL draw a progress bar over the job's target on the map.
