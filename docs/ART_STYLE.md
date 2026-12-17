@@ -52,7 +52,7 @@ Materials that touch each other must differ in **lightness**, not only in hue (e
 
 | Kind | Size inside its frame | Notes |
 |---|---|---|
-| Adult human | ~12 w x 22 h px in a 32x32 frame | Head ~1/3 of the height. Chunky, so agents read at management zoom |
+| Adult human | ~12 w x 22 h px in a 32x32 frame, outline included (the farmer: 10 body columns, rows 9-30) | Head ~1/2 of the height with the hat (10 of 20 px). Chunky, so agents read at management zoom |
 | Small animal (chicken) | ~10 x 10 px | |
 | Crop | fits in one tile; ripe stage <= 20 px tall | Each growth stage is its own frame |
 | Prop (crate, bag) | <= 24 x 24 px | Sits on the ground row, not floating |
@@ -66,7 +66,7 @@ Leave a 1-2 px margin inside the frame except where a part is meant to overlap a
 - Outlines are never lighter than the fill next to them.
 - **3 steps per material** (light / base / shadow) taken from the ramps above.
 - No dithering or anti-aliasing on anything smaller than 32 px.
-- At most **~10 colours per character**, outline included.
+- At most **~10 colours per character**, outline included, plus up to 3 more for a held tool (the farmer's hoe uses 2 metal steps and a light wood handle).
 - Clean lines: equal steps on straight diagonals, gradual steps on curves, no stray single pixels, no double-thick corners on 1 px lines.
 
 ## Facing and pivot
@@ -74,7 +74,12 @@ Leave a 1-2 px margin inside the frame except where a part is meant to overlap a
 - A character has **down** (facing the camera), **up** (back to the camera) and **side** (facing right) poses for every action.
 - **Left is the side pose mirrored** by the renderer. Never draw a separate left pose.
 - **Pivot is the bottom centre** of the frame, where the feet or base touch the ground. Feet stay on the same row in every frame of a grounded animation.
-- Parts that go above the frame's tile (a raised spade, a tall tree, a roof) overlap the tile above. They never shift the pivot.
+- Parts that go above the frame's tile (a raised hoe, a tall tree, a roof) overlap the tile above. They never shift the pivot.
+
+## Farmer look
+
+- **Straw hat**, not a helmet: a low crown with a red band and a brim wider than the body (12 px against 10), with the brim's underside shaded. A round, solid orange cap reads as a hard hat.
+- **Hoe**, not a spade: long light handle with a flat blade across the end. Dig is a swing, not a straight stab: wind up behind the shoulder, hold, chop forward and down, drag the soil back.
 
 ## Animation
 
@@ -82,11 +87,11 @@ Leave a 1-2 px margin inside the frame except where a part is meant to overlap a
 |---|---|---|---|
 | Idle | 2 | ~450 ms each | ping-pong |
 | Walk | 6 | ~110 ms each | forward |
-| Action (dig, plant, ...) | 4-5 | 90-220 ms, hold the key pose longest | forward |
+| Action (dig, plant, ...) | 4 (up to 5) | 110-220 ms, hold the key pose longest | forward |
 
 - Animate pose to pose: redraw each key pose with the whole body moving, rather than sliding parts around.
 - Durations live in the exported sheet, never in game code. These are starting values; tune them in game.
-- Tags are lower-case. Directional tags are named `<action>-<down|up|side>` (from `refine-farmer-sprite` on).
+- Tags are lower-case. Directional tags are named `<action>-<down|up|side>`; the view mirrors `side` for left.
 
 ## Exemptions
 
@@ -94,7 +99,7 @@ Sheets made before this guide may be exempt from the palette checks while they w
 
 | Sheet | Migrated by |
 |---|---|
-| `farmer` | `refine-farmer-sprite` |
+| *(none: the farmer was migrated by `refine-farmer-sprite`)* | |
 
 ## Changing a rule
 

@@ -30,16 +30,18 @@ Frame durations and tag names/directions come from the JSON; nothing is hard-cod
 
 A sheet must provide the tags its role requires (`REQUIRED_TAGS` in `src/render/sheet.ts`):
 
-| Role   | Required tags                 |
-| ------ | ----------------------------- |
-| farmer | `idle`, `walk`, `dig`, `plant` |
+| Role   | Required tags                                                                  |
+| ------ | ------------------------------------------------------------------------------ |
+| farmer | `<action>-<facing>` for `idle`, `walk`, `dig`, `plant` x `down`, `up`, `side` (12 tags) |
+
+Character tags are named `<action>-<down|up|side>`. `side` faces right; the view mirrors it for left. `FarmerView` picks the clip from the activity and the facing (last step while walking, the job's target while working, otherwise the last facing).
 
 An invalid sheet (missing tag, tag range outside the frames or reversed, unequal frame sizes, bad JSON) is rejected. The game still starts, logs one `console.error` naming the sheet and the problem, and the view keeps its primitive drawing.
 
 ## Adding a sheet for a new role
 
 1. Create `assets/sprites/<role>.aseprite`, tag its animations, export `.png` + `.json` as above.
-2. Add `<role>: [...tags]` to `REQUIRED_TAGS` in `src/render/sheet.ts`.
+2. Add `<role>: directionalTags([...actions])` to `REQUIRED_TAGS` in `src/render/sheet.ts` (or a plain tag list for a non-directional asset).
 3. Import the files and call `loadCharacter('<role>', url, json)` in `src/render/assets.ts`; add the field to `Assets`.
 4. Pass the clips to the view; keep the primitive drawing when they are `undefined`.
 

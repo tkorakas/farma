@@ -12,9 +12,7 @@ const PALETTE = join(ROOT, 'assets', 'palette', 'endesga-32.gpl');
  * Sheets made before the art standard, skipped for palette and alpha checks only.
  * Each entry names the change that migrates the sheet and removes the entry.
  */
-const EXEMPT: Record<string, string> = {
-  farmer: 'refine-farmer-sprite',
-};
+const EXEMPT: Record<string, string> = {};
 
 const sheets = readdirSync(SPRITES)
   .filter((f) => f.endsWith('.png') && existsSync(join(SPRITES, f.replace(/\.png$/, '.json'))))

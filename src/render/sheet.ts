@@ -23,9 +23,19 @@ export interface Sheet {
 
 export type ParseResult = { ok: true; sheet: Sheet } | { ok: false; problems: string[] };
 
+/** Facings a character action is drawn in. `side` faces right; left is it mirrored. */
+export const FACINGS = ['down', 'up', 'side'] as const;
+export type Facing = (typeof FACINGS)[number];
+
+export const FARMER_ACTIONS = ['idle', 'walk', 'dig', 'plant'] as const;
+
+/** Directional tag names for a character's actions, `<action>-<facing>`. */
+export const directionalTags = (actions: readonly string[]): string[] =>
+  actions.flatMap((a) => FACINGS.map((f) => `${a}-${f}`));
+
 /** Tags each role's sheet must provide. Adding a role is one line. */
 export const REQUIRED_TAGS: Record<string, readonly string[]> = {
-  farmer: ['idle', 'walk', 'dig', 'plant'],
+  farmer: directionalTags(FARMER_ACTIONS),
 };
 
 const DIRECTIONS: readonly string[] = ['forward', 'reverse', 'pingpong'];

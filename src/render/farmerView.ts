@@ -1,21 +1,28 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { Farmer } from '../sim/farmer';
-import { findJob } from '../sim/jobs';
+import { findJob, type Job } from '../sim/jobs';
 import type { GameState } from '../sim/state';
 import type { CharacterClips } from './assets';
 import { TILE_SIZE } from './camera';
 import { frameAt } from './clip';
 import { FARMER_COLOR, FARMER_OUTLINE } from './colors';
+import { facingFor, INITIAL_FACING, type FacingState } from './facing';
 
-/** Clip name for what the farmer is doing. */
-function clipFor(farmer: Farmer, state: GameState): string {
+/** Action name (the tag prefix) for what the farmer is doing. */
+function actionFor(farmer: Farmer, job: Job | null): string {
   if (farmer.activity === 'walking' || farmer.activity === 'goingHome') return 'walk';
   if (farmer.activity === 'working') {
-    const job = farmer.jobId === null ? null : findJob(state, farmer.jobId);
     if (job?.type === 'dig') return 'dig';
     if (job?.type === 'plant') return 'plant';
   }
   return 'idle';
+}
+
+/** Vector from the farmer's tile to the middle of the job's target, or null without one. */
+function toTarget(farmer: Farmer, state: GameState, job: Job | null): { dx: number; dy: number } | null {
+  const s = job ? state.map.structures[job.target] : undefined;
+  if (!s) return null;
+  return { dx: s.x + (s.w - 1) / 2 - farmer.x, dy: s.y + (s.h - 1) / 2 - farmer.y };
 }
 
 /**
@@ -27,12 +34,13 @@ export class FarmerView {
   private readonly sprite?: Sprite;
   private clipName = '';
   private elapsedMs = 0;
-  private facing = 1;
+  private facing: FacingState = INITIAL_FACING;
 
   constructor(readonly clips?: CharacterClips) {
     if (clips) {
       this.sprite = new Sprite();
-      this.sprite.anchor.set(0.5, 0.75); // feet near the tile centre
+      this.sprite.anchor.set(0.5, 1); // pivot on the feet: bottom centre of the frame
+      this.sprite.position.y = TILE_SIZE / 2; // ...which stand on the bottom edge of the tile
       this.sprite.scale.set(TILE_SIZE / 32);
       this.root.addChild(this.sprite);
     } else {
@@ -51,11 +59,15 @@ export class FarmerView {
 
     const sprite = this.sprite;
     if (!sprite || !this.clips) return;
-    if (farmer.x > farmer.prevX) this.facing = 1;
-    else if (farmer.x < farmer.prevX) this.facing = -1;
-    sprite.scale.x = (TILE_SIZE / 32) * this.facing;
+    const job = farmer.jobId === null ? null : findJob(state, farmer.jobId);
+    const stepX = farmer.x - farmer.prevX;
+    const stepY = farmer.y - farmer.prevY;
+    // Moving: face the last step. Working: face the job's target. Otherwise keep the last facing.
+    const look = farmer.activity === 'working' ? toTarget(farmer, state, job) : { dx: stepX, dy: stepY };
+    if (look) this.facing = facingFor(look.dx, look.dy, this.facing);
+    sprite.scale.x = (TILE_SIZE / 32) * (this.facing.facing === 'side' && this.facing.left ? -1 : 1);
 
-    const name = clipFor(farmer, state);
+    const name = `${actionFor(farmer, job)}-${this.facing.facing}`;
     const clip = this.clips[name];
     if (!clip) return;
     if (name !== this.clipName) {
