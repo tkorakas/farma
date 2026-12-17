@@ -1,0 +1,71 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshot > pins the serialized shape of a fresh game: change it only with a SAVE_VERSION bump and a migration 1`] = `
+{
+  "shape": {
+    "state": {
+      "clock": {
+        "day": "number",
+        "minute": "number",
+        "paused": "boolean",
+        "speed": "number",
+      },
+      "commandQueue": [],
+      "farmers": [
+        {
+          "activity": "string",
+          "home": {
+            "x": "number",
+            "y": "number",
+          },
+          "jobId": "object",
+          "nextScanTick": "number",
+          "pack": {
+            "slots": [
+              "object",
+            ],
+          },
+          "path": [],
+          "prevX": "number",
+          "prevY": "number",
+          "scannedRevision": "number",
+          "x": "number",
+          "y": "number",
+        },
+      ],
+      "jobs": [],
+      "map": {
+        "height": "number",
+        "nextStructureId": "number",
+        "structures": {
+          "#": {
+            "bed": "string",
+            "crops": [
+              "object",
+            ],
+            "h": "number",
+            "id": "number",
+            "kind": "string",
+            "solid": "boolean",
+            "w": "number",
+            "x": "number",
+            "y": "number",
+          },
+        },
+        "terrain": [
+          "number",
+        ],
+        "width": "number",
+      },
+      "nextJobId": "number",
+      "revision": "number",
+      "rng": {
+        "seed": "number",
+      },
+      "tick": "number",
+    },
+    "version": "number",
+  },
+  "version": 1,
+}
+`;
