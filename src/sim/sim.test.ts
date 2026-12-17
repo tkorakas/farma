@@ -5,6 +5,9 @@ import { createGame, enqueue, type GameState } from './state';
 import { step, type SimEvent } from './step';
 import { MAX_STEPS_PER_FRAME, SimLoop } from './loop';
 import { getStructureAt } from './map';
+import { PLANTS } from '../plants';
+import { placeBed } from './beds';
+import { newPlant } from './lifecycle';
 
 function running(speed: 1 | 2 | 4 = 1): GameState {
   const state = createGame();
@@ -242,7 +245,37 @@ describe('determinism', () => {
     const newBed = (Object.values(end.structures) as { kind: string; x: number; crops?: unknown[] }[]).find(
       (st) => st.kind === 'bed' && st.x === 20,
     )!;
-    expect(newBed.crops).toEqual([{ crop: 'wheat' }, null, null, { crop: 'wheat' }]);
+    expect((newBed.crops as ({ species: string } | null)[]).map((c) => c?.species ?? null)).toEqual(['wheat', null, null, 'wheat']);
     expect(end.farmers[0].pack.slots[0]).toEqual({ item: 'wheatSeeds', qty: 18 });
+  });
+});
+
+describe('plant determinism', () => {
+  /** A bed of both species over four in-game days, watered once at tick 1000 and left to wilt and die. */
+  function play(fps: number): string {
+    const state = createGame();
+    enqueue(state, { type: 'setSpeed', speed: 4 });
+    const bed = placeBed(state.map, 20, 3, 4, 1)!;
+    bed.bed = 'dug';
+    bed.crops = [newPlant(PLANTS.wheat, 0), newPlant(PLANTS.tomato, 0), newPlant(PLANTS.wheat, 0), newPlant(PLANTS.tomato, 0)];
+    let out = '';
+    const target = 4 * 1440;
+    const loop = new SimLoop(state, undefined, (s) => {
+      if (s.tick === 1000) enqueue(s, { type: 'debugWaterAll' });
+      if (s.tick === 2500) enqueue(s, { type: 'debugGrowDay' });
+      if (s.tick === target) out = JSON.stringify({ tick: s.tick, crops: bed.crops });
+    });
+    while (!out) loop.frame(1000 / fps);
+    return out;
+  }
+
+  it('reaches identical plants at 30 FPS and 144 FPS', () => {
+    const a = play(30);
+    expect(play(144)).toBe(a);
+    const { crops } = JSON.parse(a) as { crops: { species: string; dead: boolean; grown: number }[] };
+    // Watered once at tick 1000: tomato (1 day) is dead by day 4, wheat (2 days) is still alive or just dead,
+    // so both species ended up in different states and the run exercised real lifecycle changes.
+    expect(crops.find((c) => c.species === 'tomato')!.dead).toBe(true);
+    expect(crops.find((c) => c.species === 'wheat')!.grown).toBeGreaterThan(1440);
   });
 });

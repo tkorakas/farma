@@ -1,6 +1,8 @@
 import { bedTileAt } from './beds';
 import { removeFromSlot } from './inventory';
+import { PLANTS } from '../plants';
 import { ITEMS } from './items';
+import { newPlant } from './lifecycle';
 import type { Job, PlantDetails } from './jobs';
 import type { Structure } from './map';
 import type { GameState } from './state';
@@ -53,7 +55,7 @@ export function plantRefusal(state: GameState, bedId: number, tile: number, pack
   if (bed.crops[tile]) return 'alreadyPlanted';
   if (plantJobFor(state, bed.id, tile)) return 'alreadyOrdered';
   const stack = state.farmers[0]?.pack.slots[packSlot];
-  if (!stack || !ITEMS[stack.item].seedCrop) return 'notSeeds';
+  if (!stack || !ITEMS[stack.item].seedSpecies) return 'notSeeds';
   if (pendingPackSlots(state).has(packSlot)) return 'pendingStore';
   if (freeSeeds(state, packSlot) <= 0) return 'noSeeds';
   return null;
@@ -71,7 +73,7 @@ export function plantIsValid(state: GameState, job: Job): boolean {
   const d = job.details as PlantDetails | undefined;
   if (!bed?.crops || !d || bed.bed !== 'dug' || bed.crops[d.tile] !== null) return false;
   const stack = state.farmers[0]?.pack.slots[d.packSlot];
-  return !!stack && stack.item === d.item && stack.qty >= 1 && !!ITEMS[d.item].seedCrop;
+  return !!stack && stack.item === d.item && stack.qty >= 1 && !!ITEMS[d.item].seedSpecies;
 }
 
 /** Uses one seed and plants the tile, both or neither. */
@@ -80,7 +82,7 @@ export function plantComplete(state: GameState, job: Job): void {
   const bed = bedAt(state, job.target)!;
   const d = job.details as PlantDetails;
   if (!removeFromSlot(state.farmers[0]!.pack, d.packSlot, 1)) return;
-  bed.crops![d.tile] = { crop: ITEMS[d.item].seedCrop! };
+  bed.crops![d.tile] = newPlant(PLANTS[ITEMS[d.item].seedSpecies!], state.tick);
 }
 
 /** Queues a plant job if `plantRefusal` allows it. */

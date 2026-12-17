@@ -1,4 +1,5 @@
 import type { Inventory } from './inventory';
+import type { Plant } from './lifecycle';
 export const MAP_WIDTH = 40;
 export const MAP_HEIGHT = 30;
 
@@ -30,18 +31,6 @@ export const BED_STATE_NAMES: Record<BedState, string> = {
   dug: 'Dug',
 };
 
-export type Crop = 'wheat' | 'tomato';
-
-export const CROP_NAMES: Record<Crop, string> = {
-  wheat: 'Wheat',
-  tomato: 'Tomato',
-};
-
-/** A crop in the ground. Growth state comes in a later change. */
-export interface PlantedCrop {
-  crop: Crop;
-}
-
 export interface Structure {
   id: number;
   kind: StructureKind;
@@ -54,7 +43,7 @@ export interface Structure {
   /** Soil state, present only on beds. */
   bed?: BedState;
   /** One entry per bed tile (null = empty), in footprint order. Present only on beds. */
-  crops?: (PlantedCrop | null)[];
+  crops?: (Plant | null)[];
   /** Item storage, present on structures that store goods (the farmhouse). */
   inventory?: Inventory;
 }

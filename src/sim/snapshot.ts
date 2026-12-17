@@ -1,8 +1,10 @@
 import type { GameState } from './state';
 import { NO_STRUCTURE, type FarmMap } from './map';
+import { PLANTS } from '../plants';
+import { newPlant } from './lifecycle';
 
 /** Bump when the shape of GameState changes, and add a migration from the old version. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type SaveErrorReason = 'newer-version' | 'unknown-version' | 'corrupt';
 
@@ -33,8 +35,24 @@ export interface SaveData {
   state: unknown;
 }
 
-/** Upgrades a state from version N to N + 1, keyed by N. Empty until the format first changes. */
-const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<string, unknown>> = {};
+/** Upgrades a state from version N to N + 1, keyed by N. */
+const MIGRATIONS: Record<number, (state: Record<string, unknown>) => Record<string, unknown>> = {
+  // 1 -> 2: planted tiles were `{ crop }`; they become freshly planted plants of that species.
+  1: (state) => {
+    const tick = isInt(state.tick) ? state.tick : 0;
+    const map = state.map;
+    if (!isObject(map) || !isObject(map.structures)) return state;
+    for (const s of Object.values(map.structures)) {
+      if (!isObject(s) || !Array.isArray(s.crops)) continue;
+      s.crops = s.crops.map((c: unknown) => {
+        if (!isObject(c)) return null;
+        const species = typeof c.crop === 'string' && c.crop in PLANTS ? PLANTS[c.crop as keyof typeof PLANTS] : null;
+        return species ? newPlant(species, tick) : null;
+      });
+    }
+    return state;
+  },
+};
 
 /** The state as JSON-safe data. Typed arrays become plain arrays; `structureId` is derived, so it is left out. */
 function toJsonSafe(state: GameState): unknown {
@@ -145,7 +163,20 @@ function restore(raw: Record<string, unknown>): GameState {
     if (st.kind === 'bed') {
       need(st.bed === 'untilled' || st.bed === 'dug', 'bed state');
       need(Array.isArray(st.crops) && st.crops.length === st.w * st.h, 'bed crops');
-      for (const c of st.crops as unknown[]) need(c === null || (isObject(c) && typeof c.crop === 'string'), 'bed crop');
+      for (const c of st.crops as unknown[]) {
+        need(
+          c === null ||
+            (isObject(c) &&
+              typeof c.species === 'string' &&
+              c.species in PLANTS &&
+              isNum(c.grown) &&
+              isNum(c.wateredAt) &&
+              isNum(c.harvestsLeft) &&
+              isNum(c.stalled) &&
+              typeof c.dead === 'boolean'),
+          'bed crop',
+        );
+      }
     }
     if (st.inventory !== undefined) checkInventory(st.inventory, 'structure');
     for (let ty = st.y; ty < st.y + st.h; ty++) {

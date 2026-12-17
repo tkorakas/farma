@@ -17,13 +17,16 @@ import { FarmerView } from './render/farmerView';
 import { JobBarsView } from './render/jobBarsView';
 import { MapView } from './render/mapView';
 import { PendingCropsView } from './render/pendingCropsView';
+import { PlantAlertsView } from './render/plantAlertsView';
+import { PlantsView } from './render/plantsView';
 import { shownActiveSlot, toggleActiveSlot } from './ui/brush';
 import { keyToCommand, keyToUiAction } from './ui/keys';
 import { advanceNoticeTimer, escapeAction, NOTICE_MS, type Notice } from './ui/notice';
-import { lineTiles, newStroke, refusalNotice, strokeStep, type Stroke } from './ui/stroke';
+import type { CareKind } from './sim/care';
+import { lineTiles, newCareStroke, newStroke, refusalNotice, strokeStep, type Stroke } from './ui/stroke';
 
 export type { TilePos };
-export type Tool = 'select' | 'bed';
+export type Tool = 'select' | 'bed' | CareKind;
 
 /** After the last command, wait this long (real ms) before autosaving, so a burst of commands is one save. */
 export const AUTOSAVE_DEBOUNCE_MS = 1500;
@@ -85,6 +88,8 @@ export class Game {
   private farmerViews: FarmerView[] = [];
   private jobBars!: JobBarsView;
   private pendingCrops!: PendingCropsView;
+  private plantsView!: PlantsView;
+  private plantAlerts!: PlantAlertsView;
   private cameraController!: CameraController;
 
   constructor(
@@ -139,7 +144,9 @@ export class Game {
     this.farmerViews = this.state.farmers.map(() => new FarmerView(assets.farmer));
     this.jobBars = new JobBarsView();
     this.pendingCrops = new PendingCropsView();
-    this.mapView.overlay.addChild(this.pendingCrops.root, this.jobBars.root, ...this.farmerViews.map((v) => v.root));
+    this.plantsView = new PlantsView(assets.plants);
+    this.plantAlerts = new PlantAlertsView();
+    this.mapView.overlay.addChild(this.plantsView.root, this.pendingCrops.root, this.jobBars.root, ...this.farmerViews.map((v) => v.root), this.plantAlerts.root);
     this.app.stage.addChild(this.mapView.root);
   }
 
@@ -226,7 +233,7 @@ export class Game {
     if (this.tool === 'bed') {
       want = this.bedTool;
       cursor = 'crosshair';
-    } else if (this.seedsActive()) {
+    } else if (this.tool !== 'select' || this.seedsActive()) {
       want = this.brushTool;
       cursor = 'cell';
     }
@@ -239,7 +246,7 @@ export class Game {
   private activeSeedSlot(): number | null {
     const pack = this.state.farmers[0]!.pack;
     const slot = shownActiveSlot(this.activeSlot, pack);
-    return slot !== null && ITEMS[pack.slots[slot]!.item].seedCrop ? slot : null;
+    return slot !== null && ITEMS[pack.slots[slot]!.item].seedSpecies ? slot : null;
   }
 
   private seedsActive(): boolean {
@@ -306,6 +313,8 @@ export class Game {
     this.state.farmers.forEach((f, i) => this.farmerViews[i]?.update(f, this.loop.alpha, this.state, realMs));
     this.jobBars.update(this.state);
     this.pendingCrops.update(this.state);
+    this.plantsView.update(this.state);
+    this.plantAlerts.update(this.state, this.cameraController.camera, this.app.screen);
     this.notify();
   }
 
@@ -339,7 +348,8 @@ export class Game {
   /** The seed brush: left-drag paints plant orders onto bed tiles. */
   private readonly brushTool: DragTool = {
     start: (sx, sy) => {
-      const slot = this.activeSeedSlot();
+      const care = this.tool === 'select' || this.tool === 'bed' ? null : this.tool;
+      const slot = care ? 0 : this.activeSeedSlot();
       const tile = this.pick(sx, sy);
       this.stroke = null;
       this.brushPress = null;
@@ -348,7 +358,7 @@ export class Game {
         this.brushPress = tile; // not a stroke: a plain click inspects, a drag does nothing
         return;
       }
-      this.stroke = { stroke: newStroke(this.state, slot), last: tile };
+      this.stroke = { stroke: care ? newCareStroke(care) : newStroke(this.state, slot), last: tile };
       this.paint(tile);
     },
     move: (sx, sy) => this.paintTo(this.clampedTile(sx, sy)),

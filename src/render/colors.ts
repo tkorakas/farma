@@ -1,4 +1,5 @@
-import { Terrain, type BedState, type Crop, type StructureKind } from '../sim/map';
+import type { SpeciesId } from '../plants';
+import { Terrain, type BedState, type StructureKind } from '../sim/map';
 
 /** Every colour here is an Endesga 32 palette colour (see docs/ART_STYLE.md). */
 export const BACKGROUND = 0x193c3e;
@@ -21,7 +22,7 @@ export const BED_COLORS: Record<BedState, number> = {
 export const BED_OUTLINE = 0x3e2731;
 export const BED_FURROW = 0x3e2731;
 
-export const CROP_COLORS: Record<Crop, number> = {
+export const CROP_COLORS: Record<SpeciesId, number> = {
   wheat: 0xfee761,
   tomato: 0xe43b44,
 };

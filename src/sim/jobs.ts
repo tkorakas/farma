@@ -5,10 +5,14 @@ import type { TilePos } from './map';
 import { findPath } from './pathfinding';
 import type { GameState } from './state';
 import { plantComplete, plantIsValid, plantWorkSpots } from './planting';
+import { careComplete, careIsValid, careWorkSpots } from './care';
 import { fetchComplete, fetchIsValid, storeComplete, storeIsValid } from './transfers';
-import { DIG_MINUTES_PER_TILE, PLANT_MINUTES, TRANSFER_MINUTES } from './tuning';
+import { CLEAR_MINUTES, DIG_MINUTES_PER_TILE, HARVEST_MINUTES, PLANT_MINUTES, TRANSFER_MINUTES, WATER_MINUTES } from './tuning';
 
-export type JobType = 'dig' | 'fetch' | 'store' | 'plant';
+export type JobType = 'dig' | 'fetch' | 'store' | 'plant' | 'water' | 'harvest' | 'clear';
+
+/** Job types that act on one tile of a bed (`details.tile`) rather than a whole structure. */
+export const TILE_JOB_TYPES: readonly JobType[] = ['plant', 'water', 'harvest', 'clear'];
 
 /** Farmhouse slot to pack slot. */
 export interface FetchDetails {
@@ -27,7 +31,11 @@ export interface PlantDetails {
   item: ItemType;
   packSlot: number;
 }
-export type JobDetails = FetchDetails | StoreDetails | PlantDetails;
+/** Waters, harvests or clears one tile of the target bed. */
+export interface CareDetails {
+  tile: number;
+}
+export type JobDetails = FetchDetails | StoreDetails | PlantDetails | CareDetails;
 /** Done and cancelled jobs are removed from the queue, so only these two are stored. */
 export type JobStatus = 'queued' | 'inProgress';
 
@@ -102,6 +110,27 @@ export const JOB_HANDLERS: Record<JobType, JobHandler> = {
     workSpots: plantWorkSpots,
     isValid: plantIsValid,
     complete: plantComplete,
+  },
+  water: {
+    name: 'Water',
+    workRequired: () => WATER_MINUTES,
+    workSpots: careWorkSpots,
+    isValid: (state, job) => careIsValid(state, job, 'water'),
+    complete: (state, job) => careComplete(state, job, 'water'),
+  },
+  harvest: {
+    name: 'Harvest',
+    workRequired: () => HARVEST_MINUTES,
+    workSpots: careWorkSpots,
+    isValid: (state, job) => careIsValid(state, job, 'harvest'),
+    complete: (state, job) => careComplete(state, job, 'harvest'),
+  },
+  clear: {
+    name: 'Clear',
+    workRequired: () => CLEAR_MINUTES,
+    workSpots: careWorkSpots,
+    isValid: (state, job) => careIsValid(state, job, 'clear'),
+    complete: (state, job) => careComplete(state, job, 'clear'),
   },
 };
 

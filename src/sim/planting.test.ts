@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { PLANTS } from '../plants';
 import { addItems } from './inventory';
+import { newPlant } from './lifecycle';
 import { JOB_HANDLERS } from './jobs';
 import { placeBed } from './beds';
 import { freeSeeds, plantJobFor, plantRefusal, reservedInPackSlot } from './planting';
@@ -74,7 +76,7 @@ describe('plantRefusal', () => {
 
   it('alreadyPlanted', () => {
     const { state, bed } = setup();
-    bed.crops![0] = { crop: 'wheat' };
+    bed.crops![0] = newPlant(PLANTS.wheat, 0);
     expect(plantRefusal(state, bed.id, 0, 0)).toBe('alreadyPlanted');
   });
 
@@ -122,7 +124,8 @@ describe('plant job', () => {
     const { state, bed, pack } = setup();
     enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 1, packSlot: 0 });
     stepUntil(state, () => bed.crops![1] !== null);
-    expect(bed.crops).toEqual([null, { crop: 'wheat' }]);
+    expect(bed.crops![0]).toBeNull();
+    expect(bed.crops![1]).toMatchObject({ species: 'wheat', stalled: 0, dead: false, harvestsLeft: 1 });
     expect(pack.slots[0]).toEqual({ item: 'wheatSeeds', qty: 19 });
     expect(state.jobs).toHaveLength(0);
   });
@@ -152,9 +155,30 @@ describe('plant job', () => {
     enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 0, packSlot: 0 });
     enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 1, packSlot: 1 });
     stepUntil(state, () => state.jobs.length === 0);
-    expect(bed.crops).toEqual([{ crop: 'wheat' }, { crop: 'tomato' }]);
+    expect(bed.crops!.map((c) => c?.species)).toEqual(['wheat', 'tomato']);
     expect(pack.slots[0]!.qty).toBe(19);
     expect(pack.slots[1]!.qty).toBe(9);
+  });
+});
+
+describe('planted tiles live', () => {
+  it('a planted tile stalls after a day unwatered and dies after two', () => {
+    const { state, bed } = setup();
+    enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 0, packSlot: 0 });
+    stepUntil(state, () => bed.crops![0] !== null);
+    const plant = bed.crops![0]!;
+    const minute = PLANTS.wheat.waterEvery;
+    for (let i = 0; i < 24 * 60; i++) step(state); // a day: still inside the interval
+    expect(plant.stalled).toBe(0);
+    expect(plant.grown).toBeGreaterThan(1000);
+    for (let i = 0; i < 24 * 60; i++) step(state); // second day: overdue from here on
+    expect(minute).toBe(2 * 24 * 60);
+    expect(plant.stalled).toBeGreaterThan(0);
+    expect(plant.dead).toBe(false);
+    const grown = plant.grown;
+    for (let i = 0; i < 24 * 60; i++) step(state);
+    expect(plant.dead).toBe(true);
+    expect(plant.grown).toBeLessThan(grown + 30);
   });
 });
 
@@ -206,7 +230,7 @@ describe('full flow', () => {
     enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 0, packSlot: 0 });
     enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 1, packSlot: 1 });
     stepUntil(state, () => state.jobs.length === 0);
-    expect(bed.crops).toEqual([{ crop: 'wheat' }, { crop: 'tomato' }]);
+    expect(bed.crops!.map((c) => c?.species)).toEqual(['wheat', 'tomato']);
     expect(pack.slots[0]).toEqual({ item: 'wheatSeeds', qty: 19 });
     expect(pack.slots[1]).toEqual({ item: 'tomatoSeeds', qty: 9 });
   });

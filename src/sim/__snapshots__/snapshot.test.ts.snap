@@ -66,6 +66,6 @@ exports[`snapshot > pins the serialized shape of a fresh game: change it only wi
     },
     "version": "number",
   },
-  "version": 1,
+  "version": 2,
 }
 `;

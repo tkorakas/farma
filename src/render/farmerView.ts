@@ -13,7 +13,8 @@ function actionFor(farmer: Farmer, job: Job | null): string {
   if (farmer.activity === 'walking' || farmer.activity === 'goingHome') return 'walk';
   if (farmer.activity === 'working') {
     if (job?.type === 'dig') return 'dig';
-    if (job?.type === 'plant') return 'plant';
+    if (job?.type === 'plant' || job?.type === 'water' || job?.type === 'harvest') return 'plant';
+    if (job?.type === 'clear') return 'dig';
   }
   return 'idle';
 }

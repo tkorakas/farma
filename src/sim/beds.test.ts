@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bedTileAt, bedTileIndex, canPlaceBed, dragRect, footprintTiles, placeBed } from './beds';
+import { PLANTS } from '../plants';
 import { ITEMS } from './items';
+import { newPlant } from './lifecycle';
 import { doorTile, generateStartingLayout } from './layout';
 import { createMap, getStructureAt, isWalkable, type Structure } from './map';
 import { findPath } from './pathfinding';
@@ -117,17 +119,17 @@ describe('bed crops', () => {
     expect(bedTileIndex(bed, 8, 4)).toBe(-1);
   });
 
-  it('only seeds have a crop', () => {
-    expect(ITEMS.wheatSeeds.seedCrop).toBe('wheat');
-    expect(ITEMS.tomatoSeeds.seedCrop).toBe('tomato');
-    expect(ITEMS.fertilizer.seedCrop).toBeUndefined();
-    expect(ITEMS.eggs.seedCrop).toBeUndefined();
+  it('only seeds have a species', () => {
+    expect(ITEMS.wheatSeeds.seedSpecies).toBe('wheat');
+    expect(ITEMS.tomatoSeeds.seedSpecies).toBe('tomato');
+    expect(ITEMS.fertilizer.seedSpecies).toBeUndefined();
+    expect(ITEMS.eggs.seedSpecies).toBeUndefined();
   });
 
   it('round-trips through JSON with crops', () => {
     const map = createMap();
     const bed = placeBed(map, 1, 1, 2, 1)!;
-    bed.crops![1] = { crop: 'tomato' };
+    bed.crops![1] = newPlant(PLANTS.tomato, 0);
     expect(JSON.parse(JSON.stringify(bed))).toEqual(bed);
   });
 });

@@ -10,8 +10,15 @@ export type Command =
   | { type: 'orderFetch'; fromSlot: number }
   | { type: 'orderStore'; packSlot: number }
   | { type: 'orderPlant'; bedId: number; tile: number; packSlot: number }
+  | { type: 'orderWater'; bedId: number; tile: number }
+  | { type: 'orderHarvest'; bedId: number; tile: number }
+  | { type: 'orderClear'; bedId: number; tile: number }
   | { type: 'cancelJob'; jobId: number }
   /** Dev builds only: puts items into the farmhouse. Ignored in production. */
   | { type: 'debugGive'; item: ItemType; qty: number }
   /** Dev builds only: empties every farmhouse slot. Ignored in production. */
-  | { type: 'debugClearStorage' };
+  | { type: 'debugClearStorage' }
+  /** Dev builds only: every living plant counts as just watered. Ignored in production. */
+  | { type: 'debugWaterAll' }
+  /** Dev builds only: every living plant grows one game day. Ignored in production. */
+  | { type: 'debugGrowDay' };

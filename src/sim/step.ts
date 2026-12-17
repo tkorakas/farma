@@ -7,6 +7,9 @@ import { addItems } from './inventory';
 import { ITEMS } from './items';
 import type { GameState } from './state';
 import { orderPlant } from './planting';
+import { orderCare } from './care';
+import { allPlants, lifecycleSystem } from './lifecycleSystem';
+import { DAY_MINUTES } from './tuning';
 import { findStorage, orderFetch, orderStore } from './transfers';
 
 export type SimEvent =
@@ -45,6 +48,15 @@ function applyCommand(state: GameState, command: Command, events: SimEvent[]): v
     case 'orderPlant':
       orderPlant(state, command.bedId, command.tile, command.packSlot);
       break;
+    case 'orderWater':
+      orderCare(state, 'water', command.bedId, command.tile);
+      break;
+    case 'orderHarvest':
+      orderCare(state, 'harvest', command.bedId, command.tile);
+      break;
+    case 'orderClear':
+      orderCare(state, 'clear', command.bedId, command.tile);
+      break;
     case 'debugGive':
       if (import.meta.env.DEV && Number.isInteger(command.qty) && command.qty > 0 && command.item in ITEMS) {
         const inv = findStorage(state)?.inventory;
@@ -57,6 +69,12 @@ function applyCommand(state: GameState, command: Command, events: SimEvent[]): v
         const inv = findStorage(state)?.inventory;
         if (inv) inv.slots.fill(null);
       }
+      break;
+    case 'debugWaterAll':
+      if (import.meta.env.DEV) for (const plant of allPlants(state)) if (!plant.dead) plant.wateredAt = state.tick;
+      break;
+    case 'debugGrowDay':
+      if (import.meta.env.DEV) for (const plant of allPlants(state)) if (!plant.dead) plant.grown += DAY_MINUTES;
       break;
     case 'cancelJob':
       if (findJob(state, command.jobId)) removeJob(state, command.jobId);
@@ -85,5 +103,6 @@ export function step(state: GameState): SimEvent[] {
   const newDay = advanceMinute(state.clock);
   if (newDay !== null) events.push({ type: 'newDay', day: newDay });
   events.push(...updateFarmers(state));
+  lifecycleSystem(state);
   return events;
 }

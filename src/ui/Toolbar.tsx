@@ -3,6 +3,12 @@ import { useGame } from './useGame';
 
 const noFocus = (e: MouseEvent) => e.preventDefault();
 
+const CARE_TOOLS = [
+  { id: 'water', label: 'Water', title: 'Water tool: drag over plants to order watering (Esc or right-click to stop)' },
+  { id: 'harvest', label: 'Harvest', title: 'Harvest tool: drag over ripe plants to order a harvest (Esc or right-click to stop)' },
+  { id: 'clear', label: 'Clear', title: 'Clear tool: drag over spent or dead plants to clear them (Esc or right-click to stop)' },
+] as const;
+
 /** Bottom bar: build tools and the jobs panel toggle. */
 export function Toolbar({ game }: { game: Game }) {
   const tool = useGame(game, (g) => g.tool);
@@ -20,6 +26,18 @@ export function Toolbar({ game }: { game: Game }) {
       >
         Bed
       </button>
+      {CARE_TOOLS.map(({ id, label, title }) => (
+        <button
+          key={id}
+          class={tool === id ? 'active' : ''}
+          aria-pressed={tool === id}
+          title={title}
+          onMouseDown={noFocus}
+          onClick={() => game.setTool(tool === id ? 'select' : id)}
+        >
+          {label}
+        </button>
+      ))}
       <span class="divider" />
       <button title="Game menu: save, load, new game" onMouseDown={noFocus} onClick={() => game.setMenuOpen(true)}>
         Menu

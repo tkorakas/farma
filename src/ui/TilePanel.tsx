@@ -2,14 +2,17 @@ import type { Game } from '../game';
 import { bedTileIndex } from '../sim/beds';
 import { jobForTarget, jobProgress, type PlantDetails } from '../sim/jobs';
 import { plantJobFor } from '../sim/planting';
-import { BED_STATE_NAMES, CROP_NAMES, getStructureAt, getTerrain, STRUCTURE_NAMES, TERRAIN_NAMES } from '../sim/map';
+import { PLANTS } from '../plants';
+import { BED_STATE_NAMES, getStructureAt, getTerrain, STRUCTURE_NAMES, TERRAIN_NAMES } from '../sim/map';
 import { ITEMS } from '../sim/items';
+import { careActions } from './careActions';
 import { jobStatus } from './jobInfo';
+import { plantInfo } from './plantInfo';
 import { useGame } from './useGame';
 
 const noFocus = (e: MouseEvent) => e.preventDefault();
 
-/** What the selected bed tile holds: "Empty", "Planting ordered: Wheat" or "Wheat". "" off a dug bed. */
+/** What the selected bed tile holds: "Empty", "Planting ordered: Wheat" or "Wheat|Sprout|23|Growing". "" off a dug bed. */
 function cropText(game: Game): string {
   if (!game.selected) return '';
   const { x, y } = game.selected;
@@ -17,11 +20,14 @@ function cropText(game: Game): string {
   if (bed?.kind !== 'bed' || bed.bed !== 'dug') return '';
   const i = bedTileIndex(bed, x, y);
   const planted = bed.crops?.[i];
-  if (planted) return CROP_NAMES[planted.crop];
+  if (planted) {
+    const info = plantInfo(planted, game.state.tick);
+    return `${info.species}|${info.stage}|${info.progress}|${info.status}`;
+  }
   const job = plantJobFor(game.state, bed.id, i);
   if (job) {
-    const crop = ITEMS[(job.details as PlantDetails).item].seedCrop;
-    return `Planting ordered${crop ? `: ${CROP_NAMES[crop]}` : ''}`;
+    const species = ITEMS[(job.details as PlantDetails).item].seedSpecies;
+    return `Planting ordered${species ? `: ${PLANTS[species].name}` : ''}`;
   }
   return 'Empty';
 }
@@ -33,7 +39,7 @@ function panelKey(game: Game): string {
   const s = getStructureAt(game.state.map, x, y);
   const job = s?.kind === 'bed' ? jobForTarget(game.state, 'dig', s.id) : null;
   const jobKey = job ? `${jobStatus(game.state, job)}|${Math.floor(jobProgress(game.state, job) * 100)}` : '';
-  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}|${cropText(game)}`;
+  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}|${cropText(game)}|${careActions(game.state, game.selected)?.label ?? ''}`;
 }
 
 export function TilePanel({ game }: { game: Game }) {
@@ -45,6 +51,9 @@ export function TilePanel({ game }: { game: Game }) {
   const structure = getStructureAt(state.map, x, y);
   const bed = structure?.kind === 'bed' ? structure : null;
   const crop = cropText(game);
+  const planted = bed && bed.bed === 'dug' ? bed.crops?.[bedTileIndex(bed, x, y)] : null;
+  const plant = planted ? plantInfo(planted, state.tick) : null;
+  const care = careActions(state, { x, y });
   const digJob = bed ? jobForTarget(state, 'dig', bed.id) : null;
 
   return (
@@ -68,11 +77,25 @@ export function TilePanel({ game }: { game: Game }) {
             </dd>
             <dt>State</dt>
             <dd>{BED_STATE_NAMES[bed.bed ?? 'untilled']}</dd>
-            {crop && (
+            {plant ? (
               <>
-                <dt>Crop</dt>
-                <dd>{crop}</dd>
+                <dt>Plant</dt>
+                <dd>{plant.species}</dd>
+                <dt>Stage</dt>
+                <dd>
+                  {plant.stage}
+                  {plant.stage !== 'Dead' ? ` · ${plant.progress}%` : ''}
+                </dd>
+                <dt>Status</dt>
+                <dd>{plant.status}</dd>
               </>
+            ) : (
+              crop && (
+                <>
+                  <dt>Crop</dt>
+                  <dd>{crop}</dd>
+                </>
+              )
             )}
           </>
         )}
@@ -82,6 +105,11 @@ export function TilePanel({ game }: { game: Game }) {
           Dig: {jobStatus(state, digJob)}
           {digJob.workDone > 0 ? ` · ${Math.floor(jobProgress(state, digJob) * 100)}%` : ''}
         </p>
+      )}
+      {care && (
+        <button class="action" onMouseDown={noFocus} onClick={() => game.send(care.command)}>
+          {care.label}
+        </button>
       )}
       {bed && !digJob && bed.bed === 'untilled' && (
         <button class="action" onMouseDown={noFocus} onClick={() => game.send({ type: 'orderDig', bedId: bed.id })}>

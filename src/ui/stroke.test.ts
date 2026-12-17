@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { PLANTS } from '../plants';
 import { placeBed } from '../sim/beds';
+import { newPlant } from '../sim/lifecycle';
 import { createGame, enqueue } from '../sim/state';
 import { step } from '../sim/step';
-import { lineTiles, newStroke, refusalNotice, strokeStep } from './stroke';
+import { lineTiles, newCareStroke, newStroke, refusalNotice, strokeStep } from './stroke';
 
 function setup(w = 5, qty = 20, dug = true) {
   const state = createGame();
@@ -59,8 +61,8 @@ describe('strokeStep', () => {
 
   it('keeps the first refusal', () => {
     const { state, bed } = setup(3, 20);
-    bed.crops![0] = { crop: 'wheat' };
-    bed.crops![1] = { crop: 'wheat' };
+    bed.crops![0] = newPlant(PLANTS.wheat, 0);
+    bed.crops![1] = newPlant(PLANTS.wheat, 0);
     const stroke = newStroke(state, 0);
     for (const t of lineTiles({ x: 21, y: 3 }, { x: 22, y: 3 })) strokeStep(state, stroke, t);
     expect(stroke.firstRefusal).toMatchObject({ reason: 'alreadyPlanted', tile: { x: 21, y: 3 } });
@@ -88,5 +90,54 @@ describe('strokeStep', () => {
     const stroke = newStroke(state, 0);
     strokeStep(state, stroke, { x: 20, y: 3 });
     expect(refusalNotice(state, stroke)).toBeNull();
+  });
+});
+
+describe('care brushes', () => {
+  function garden() {
+    const state = createGame();
+    const bed = placeBed(state.map, 20, 3, 4, 1)!;
+    bed.bed = 'dug';
+    bed.crops = [newPlant(PLANTS.wheat, 0), newPlant(PLANTS.wheat, 0), null, newPlant(PLANTS.wheat, 0)];
+    return { state, bed };
+  }
+
+  it('waters each planted tile once and skips the empty one', () => {
+    const { state, bed } = garden();
+    const stroke = newCareStroke('water');
+    const orders = [...lineTiles({ x: 20, y: 3 }, { x: 23, y: 3 }), { x: 20, y: 3 }, { x: 21, y: 3 }].map((t) => strokeStep(state, stroke, t));
+    expect(orders.filter(Boolean)).toEqual([0, 1, 3].map((tile) => ({ type: 'orderWater', bedId: bed.id, tile })));
+    expect(stroke.firstRefusal).toMatchObject({ reason: 'nothingPlanted', tile: { x: 22, y: 3 } });
+    expect(refusalNotice(state, stroke)!.text).toBe('Nothing planted here');
+  });
+
+  it('ignores tiles off a bed and notices only the first refusal', () => {
+    const { state, bed } = garden();
+    const stroke = newCareStroke('harvest');
+    expect(strokeStep(state, stroke, { x: 1, y: 1 })).toBeNull();
+    expect(stroke.firstRefusal).toBeNull();
+    for (const t of lineTiles({ x: 20, y: 3 }, { x: 23, y: 3 })) strokeStep(state, stroke, t);
+    expect(stroke.firstRefusal).toMatchObject({ reason: 'notRipe', bedId: bed.id, tile: { x: 20, y: 3 } });
+    expect(refusalNotice(state, stroke)!.text).toBe('Not ripe yet');
+  });
+
+  it('offers to clear a dead plant the brush refused to water', () => {
+    const { state, bed } = garden();
+    bed.crops![0]!.dead = true;
+    const stroke = newCareStroke('water');
+    strokeStep(state, stroke, { x: 20, y: 3 });
+    expect(refusalNotice(state, stroke)).toMatchObject({
+      text: 'This plant is dead',
+      action: { label: 'Clear', command: { type: 'orderClear', bedId: bed.id, tile: 0 } },
+    });
+  });
+
+  it('keeps "already ordered" separate from "already planted"', () => {
+    const { state, bed } = garden();
+    enqueue(state, { type: 'orderWater', bedId: bed.id, tile: 0 });
+    step(state);
+    const stroke = newCareStroke('water');
+    strokeStep(state, stroke, { x: 20, y: 3 });
+    expect(refusalNotice(state, stroke)!.text).toBe('Already ordered');
   });
 });

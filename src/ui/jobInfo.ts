@@ -1,8 +1,9 @@
 import { isJobReachable, JOB_HANDLERS, jobProgress, type Job } from '../sim/jobs';
-import type { FetchDetails, PlantDetails } from '../sim/jobs';
+import type { CareDetails, FetchDetails, PlantDetails } from '../sim/jobs';
 import { bedTileAt } from '../sim/beds';
 import { ITEMS } from '../sim/items';
-import { CROP_NAMES, STRUCTURE_NAMES } from '../sim/map';
+import { PLANTS } from '../plants';
+import { STRUCTURE_NAMES } from '../sim/map';
 import type { GameState } from '../sim/state';
 
 export interface JobRow {
@@ -26,10 +27,21 @@ export function jobDetail(state: GameState, job: Job): string {
   if (job.type === 'plant') {
     const d = job.details as PlantDetails;
     const bed = state.map.structures[job.target];
-    const crop = ITEMS[d.item].seedCrop;
-    if (!bed || !crop) return '';
+    const species = ITEMS[d.item].seedSpecies;
+    if (!bed || !species) return '';
     const t = bedTileAt(bed, d.tile);
-    return `${CROP_NAMES[crop]} at (${t.x}, ${t.y})`;
+    return `${PLANTS[species].name} at (${t.x}, ${t.y})`;
+  }
+  if (job.type === 'water' || job.type === 'harvest' || job.type === 'clear') {
+    const bed = state.map.structures[job.target];
+    const tile = (job.details as CareDetails).tile;
+    const plant = bed?.crops?.[tile];
+    if (!bed || !plant) return '';
+    const t = bedTileAt(bed, tile);
+    const species = PLANTS[plant.species];
+    const where = `${species.name} at (${t.x}, ${t.y})`;
+    if (job.type !== 'harvest') return where;
+    return `${where}: ${species.harvest.qty} × ${ITEMS[species.harvest.item].name}`;
   }
   if (job.type === 'fetch') {
     const d = job.details as FetchDetails;

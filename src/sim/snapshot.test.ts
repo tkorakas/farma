@@ -6,6 +6,8 @@ import { getStructureAt } from './map';
 import { addItems } from './inventory';
 import { findStorage } from './transfers';
 import { nextFloat } from './rng';
+import { PLANTS } from '../plants';
+import { newPlant } from './lifecycle';
 
 function run(state: GameState, steps: number): void {
   for (let i = 0; i < steps; i++) {
@@ -107,5 +109,52 @@ describe('snapshot', () => {
           ? Object.fromEntries(Object.entries(v).map(([k, x]) => [/^\d+$/.test(k) ? '#' : k, shape(x)]))
           : typeof v;
     expect({ version: SAVE_VERSION, shape: shape(data) }).toMatchSnapshot();
+  });
+
+  it('round trips planted tiles with their growth', () => {
+    const state = createGame(3);
+    const bed = getStructureAt(state.map, 13, 7)!;
+    bed.bed = 'dug';
+    bed.crops![0] = { ...newPlant(PLANTS.tomato, 5), grown: 900, stalled: 12 };
+    bed.crops![1] = { ...newPlant(PLANTS.wheat, 0), dead: true };
+    const copy = roundTrip(state);
+    expect(copy).toEqual(state);
+    expect(copy.map.structures[bed.id]!.crops![0]).toMatchObject({ species: 'tomato', grown: 900, stalled: 12 });
+  });
+
+  it('refuses a plant with a missing field or an unknown species', () => {
+    for (const mutate of [
+      (p: Record<string, unknown>) => delete p.grown,
+      (p: Record<string, unknown>) => (p.species = 'turnip'),
+      (p: Record<string, unknown>) => (p.dead = 'no'),
+    ]) {
+      const state = createGame(3);
+      const bed = getStructureAt(state.map, 13, 7)!;
+      bed.crops![0] = newPlant(PLANTS.wheat, 0);
+      const data = JSON.parse(serialize(state));
+      mutate(data.state.map.structures[bed.id].crops[0]);
+      expect(() => deserialize(JSON.stringify(data))).toThrowError(expect.objectContaining({ reason: 'corrupt' }));
+    }
+  });
+
+  it('migrates a version 1 save: planted crops become fresh plants', () => {
+    const state = createGame(3);
+    const bed = getStructureAt(state.map, 13, 7)!;
+    bed.bed = 'dug';
+    bed.crops![0] = newPlant(PLANTS.wheat, 0);
+    state.tick = 321;
+    const data = JSON.parse(serialize(state));
+    // The old shape: a planted tile was just `{ crop }`.
+    data.version = 1;
+    const crops = data.state.map.structures[bed.id].crops as unknown[];
+    crops[0] = { crop: 'wheat' };
+    crops[1] = { crop: 'tomato' };
+    crops[2] = { crop: 'turnip' }; // unknown species: the tile is emptied, not a crash
+    const loaded = deserialize(JSON.stringify(data));
+    const tiles = loaded.map.structures[bed.id]!.crops!;
+    expect(tiles[0]).toEqual({ species: 'wheat', grown: 0, wateredAt: 321, harvestsLeft: 1, stalled: 0, dead: false });
+    expect(tiles[1]).toMatchObject({ species: 'tomato', grown: 0, wateredAt: 321, harvestsLeft: 3 });
+    expect(tiles[2]).toBeNull();
+    expect(tiles[3]).toBeNull();
   });
 });
