@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SPECIES_IDS } from '../plants';
 import * as colors from './colors';
 
 const GPL = join(import.meta.dirname, '..', '..', 'assets', 'palette', 'endesga-32.gpl');
@@ -17,6 +18,13 @@ function numbers(value: unknown, path: string): [string, number][] {
   }
   return [];
 }
+
+describe('crop colours', () => {
+  it('every species has its own colour', () => {
+    const values = SPECIES_IDS.map((id) => colors.CROP_COLORS[id]);
+    expect(new Set(values).size).toBe(SPECIES_IDS.length);
+  });
+});
 
 describe('render colours', () => {
   it('loads the master palette', () => expect(palette.size).toBe(32));

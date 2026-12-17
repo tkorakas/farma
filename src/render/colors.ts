@@ -25,6 +25,16 @@ export const BED_FURROW = 0x3e2731;
 export const CROP_COLORS: Record<SpeciesId, number> = {
   wheat: 0xfee761,
   tomato: 0xe43b44,
+  radish: 0xf6757a,
+  lettuce: 0x63c74d,
+  peas: 0x265c42,
+  carrot: 0xf77622,
+  cucumber: 0x3e8948,
+  beetroot: 0xb55088,
+  onion: 0xe8b796,
+  cabbage: 0x2ce8f5,
+  potato: 0xb86f50,
+  pumpkin: 0xfeae34,
 };
 export const CROP_OUTLINE = 0x181425;
 export const PENDING_CROP = 0xead4aa;

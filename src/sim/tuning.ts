@@ -26,10 +26,30 @@ export const IDLE_RESCAN_STEPS = 10;
 export const STACK_LIMITS = {
   wheatSeeds: 50,
   tomatoSeeds: 50,
+  radishSeeds: 50,
+  lettuceSeeds: 50,
+  peaSeeds: 50,
+  carrotSeeds: 50,
+  cucumberSeeds: 50,
+  beetrootSeeds: 50,
+  onionSeeds: 50,
+  cabbageSeeds: 50,
+  potatoSeeds: 50,
+  pumpkinSeeds: 50,
   fertilizer: 20,
   eggs: 12,
   wheat: 50,
   tomatoes: 50,
+  radishes: 50,
+  lettuce: 50,
+  peas: 50,
+  carrots: 50,
+  cucumbers: 50,
+  beetroots: 50,
+  onions: 50,
+  cabbages: 50,
+  potatoes: 50,
+  pumpkins: 50,
 } as const;
 
 /** Slots per inventory, by owner. */
@@ -46,6 +66,16 @@ export const DAY_MINUTES = 1440;
 export const PLANT_TUNING = {
   wheat: { growDays: 6, waterEveryDays: 2, graceDays: 1, harvests: 1, regrowDays: null },
   tomato: { growDays: 3, waterEveryDays: 1, graceDays: 0.5, harvests: 3, regrowDays: 1.5 },
+  radish: { growDays: 1.5, waterEveryDays: 1, graceDays: 0.5, harvests: 1, regrowDays: null },
+  lettuce: { growDays: 2.5, waterEveryDays: 1, graceDays: 0.5, harvests: 1, regrowDays: null },
+  peas: { growDays: 3.5, waterEveryDays: 1.5, graceDays: 0.75, harvests: 3, regrowDays: 1.5 },
+  carrot: { growDays: 4, waterEveryDays: 2, graceDays: 1, harvests: 1, regrowDays: null },
+  cucumber: { growDays: 4, waterEveryDays: 1, graceDays: 0.5, harvests: 3, regrowDays: 2 },
+  beetroot: { growDays: 4.5, waterEveryDays: 2, graceDays: 1, harvests: 1, regrowDays: null },
+  onion: { growDays: 5, waterEveryDays: 3, graceDays: 1.5, harvests: 1, regrowDays: null },
+  cabbage: { growDays: 6, waterEveryDays: 2, graceDays: 1, harvests: 1, regrowDays: null },
+  potato: { growDays: 7, waterEveryDays: 3, graceDays: 1.5, harvests: 1, regrowDays: null },
+  pumpkin: { growDays: 8, waterEveryDays: 3, graceDays: 1.5, harvests: 1, regrowDays: null },
 } as const;
 
 /** A plant starts showing a water need once this share of its watering interval has passed. */

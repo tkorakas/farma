@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANTS } from '../plants';
+import { PLANTS, type SpeciesId } from '../plants';
 import { placeBed } from './beds';
 import { careJobFor, clearRefusal, harvestRefusal, waterRefusal } from './care';
 import { JOB_HANDLERS } from './jobs';
@@ -27,7 +27,7 @@ function stepUntil(state: GameState, done: () => boolean, max = 5000) {
   throw new Error('condition never met');
 }
 
-const ripen = (p: { grown: number; species: 'wheat' | 'tomato' }) => (p.grown = ripeAt(PLANTS[p.species]));
+const ripen = (p: { grown: number; species: SpeciesId }) => (p.grown = ripeAt(PLANTS[p.species]));
 
 describe('water', () => {
   it('refuses an empty tile, a dead plant, a spent plant and a repeat order', () => {

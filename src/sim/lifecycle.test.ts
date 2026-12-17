@@ -57,7 +57,11 @@ describe('species', () => {
   it('each species reaches ripe after its own growth time when kept watered', () => {
     for (const id of SPECIES_IDS) {
       const { state, wheat, tomato } = garden();
-      const plant = id === 'wheat' ? wheat : tomato;
+      let plant = id === 'wheat' ? wheat : tomato;
+      if (id !== 'wheat' && id !== 'tomato') {
+        plant = newPlant(PLANTS[id], 0);
+        placeBed(state.map, 20, 6, 1, 1)!.crops = [plant];
+      }
       const ripe = ripeAt(PLANTS[id]);
       live(state, plant, ripe - 1, 60);
       expect(stageAt(PLANTS[id], plant.grown).id).not.toBe('ripe');
