@@ -1,4 +1,4 @@
-import { clampCamera, fitCamera, panBy, zoomAt, type Camera, type Size } from './camera';
+import { clampCamera, fitCamera, panBy, zoomAt, type Camera, type Size, type World } from './camera';
 
 const KEY_PAN_SPEED = 900; // screen px per second
 const WHEEL_ZOOM_STEP = 1.0015; // per wheel delta unit
@@ -45,7 +45,7 @@ export class CameraController {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly world: Size,
+    private readonly world: World,
     private readonly events: CameraControllerEvents,
   ) {
     canvas.addEventListener('pointerdown', this.onPointerDown);

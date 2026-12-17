@@ -1,6 +1,7 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import type { Rect } from '../sim/beds';
-import { getTerrain, type FarmMap, type Structure } from '../sim/map';
+import { getTerrain, Terrain, type FarmMap, type Structure } from '../sim/map';
+import type { TileSheets } from './assets';
 import type { Camera } from './camera';
 import { TILE_SIZE } from './camera';
 import {
@@ -16,7 +17,9 @@ import {
   STRUCTURE_COLORS,
   STRUCTURE_OUTLINE,
   TERRAIN_COLORS,
+  WILD_COLOR,
 } from './colors';
+import { bedFrame, BORDER_TILES, FARMHOUSE_FRAME, fenceFrame, groundFrame, STAND_FRAME, worldGround } from './tileArt';
 
 type Tile = { x: number; y: number } | null;
 
@@ -24,7 +27,8 @@ type Tile = { x: number; y: number } | null;
  * Draws the farm map. Layers, bottom to top:
  * terrain (cached as a texture, redrawn only via redrawTerrain), grid lines, structures,
  * `overlay` (agents and job progress, added by the game), placement preview, hover/selection.
- * Reads sim state; never mutates it.
+ * Terrain, beds, fence, gate and farmhouse are drawn from their sheets in `tiles`; any whose sheet is
+ * missing is drawn in flat colours instead. Reads sim state; never mutates it.
  */
 export class MapView {
   readonly root = new Container();
@@ -32,14 +36,18 @@ export class MapView {
   private readonly terrain = new Graphics();
   private readonly grid = new Graphics();
   private readonly structures = new Graphics();
+  /** Sprite structures: beds first (they are ground), then the rest sorted by their bottom edge. */
+  private readonly structureSprites = new Container();
   /** Layer for views drawn above structures (farmer, progress bars). */
   readonly overlay = new Container();
   private readonly preview = new Graphics();
   private readonly highlight = new Graphics();
 
-  constructor(private readonly map: FarmMap) {
-    this.terrainLayer.addChild(this.terrain);
-    this.root.addChild(this.terrainLayer, this.grid, this.structures, this.overlay, this.preview, this.highlight);
+  constructor(
+    private readonly map: FarmMap,
+    private readonly tiles: TileSheets = {},
+  ) {
+    this.root.addChild(this.terrainLayer, this.grid, this.structures, this.structureSprites, this.overlay, this.preview, this.highlight);
     this.redrawTerrain();
     this.drawGrid();
     this.redrawStructures();
@@ -47,11 +55,24 @@ export class MapView {
 
   /** Call when terrain changes (e.g. tilling, later milestones). */
   redrawTerrain(): void {
-    const { map, terrain } = this;
+    const { map, terrain, terrainLayer } = this;
+    const ground = this.tiles.ground;
+    for (const child of terrainLayer.removeChildren()) if (child !== terrain) child.destroy();
     terrain.clear();
-    for (let y = 0; y < map.height; y++) {
-      for (let x = 0; x < map.width; x++) {
-        terrain.rect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE).fill(TERRAIN_COLORS[getTerrain(map, x, y)]);
+    // The farm plus BORDER_TILES of scenery (wild grass, the road) on every side.
+    const b = BORDER_TILES;
+    if (ground) {
+      for (let y = -b; y < map.height + b; y++) {
+        for (let x = -b; x < map.width + b; x++) terrainLayer.addChild(tileSprite(ground[groundFrame(map, x, y)], x, y));
+      }
+    } else {
+      terrainLayer.addChild(terrain);
+      for (let y = -b; y < map.height + b; y++) {
+        for (let x = -b; x < map.width + b; x++) {
+          const g = worldGround(map, x, y);
+          const color = g === 'wild' ? WILD_COLOR : g === 'road' ? TERRAIN_COLORS[Terrain.Path] : TERRAIN_COLORS[getTerrain(map, x, y)];
+          terrain.rect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE).fill(color);
+        }
       }
     }
     if (this.terrainLayer.isCachedAsTexture) this.terrainLayer.updateCacheTexture();
@@ -71,15 +92,44 @@ export class MapView {
   redrawStructures(): void {
     const g = this.structures;
     g.clear();
+    for (const child of this.structureSprites.removeChildren()) child.destroy();
+    const { beds, fence, farmhouse, stand } = this.tiles;
+    const pictures = { farmhouse: farmhouse?.[FARMHOUSE_FRAME], stand: stand?.[STAND_FRAME] };
+    const standing: Sprite[] = [];
     const inset = 2;
     for (const s of Object.values(this.map.structures)) {
       if (s.kind === 'bed') {
-        this.drawBed(s);
+        if (beds) this.addBedSprites(s, beds);
+        else this.drawBed(s);
+        continue;
+      }
+      if ((s.kind === 'fence' || s.kind === 'gate') && fence) {
+        standing.push(tileSprite(fence[fenceFrame(this.map, s.x, s.y)], s.x, s.y));
+        continue;
+      }
+      const picture = s.kind === 'farmhouse' || s.kind === 'stand' ? pictures[s.kind] : undefined;
+      if (picture) {
+        // Anchored at the footprint's bottom edge; a roof or awning rises into the tiles above.
+        const sprite = new Sprite(picture);
+        sprite.anchor.set(0, 1);
+        sprite.position.set(s.x * TILE_SIZE, (s.y + s.h) * TILE_SIZE);
+        standing.push(sprite);
         continue;
       }
       g.rect(s.x * TILE_SIZE + inset, s.y * TILE_SIZE + inset, s.w * TILE_SIZE - inset * 2, s.h * TILE_SIZE - inset * 2)
         .fill(STRUCTURE_COLORS[s.kind])
         .stroke({ width: 2, color: STRUCTURE_OUTLINE });
+    }
+    // Lower on screen draws in front, so a roof never covers what stands below it.
+    const bottom = (sp: Sprite) => sp.y + sp.height * (1 - sp.anchor.y);
+    standing.sort((a, b) => bottom(a) - bottom(b));
+    if (standing.length) this.structureSprites.addChild(...standing);
+  }
+
+  private addBedSprites(s: Structure, beds: Texture[]): void {
+    const state = s.bed ?? 'untilled';
+    for (let y = s.y; y < s.y + s.h; y++) {
+      for (let x = s.x; x < s.x + s.w; x++) this.structureSprites.addChild(tileSprite(beds[bedFrame(this.map, x, y, state)], x, y));
     }
   }
 
@@ -124,4 +174,11 @@ export class MapView {
     this.root.scale.set(cam.zoom);
     this.root.position.set(-cam.x * cam.zoom, -cam.y * cam.zoom);
   }
+}
+
+/** A sprite covering one tile. An undefined texture (a frame the sheet lacks) draws nothing. */
+function tileSprite(texture: Texture | undefined, x: number, y: number): Sprite {
+  const sprite = new Sprite(texture);
+  sprite.position.set(x * TILE_SIZE, y * TILE_SIZE);
+  return sprite;
 }

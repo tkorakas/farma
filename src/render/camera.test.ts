@@ -98,3 +98,26 @@ describe('screen-to-tile picking', () => {
     expect(screenToTile({ x: 0, y: 0, zoom: 1 }, 1280, 5, tiles)).toBeNull();
   });
 });
+
+describe('camera margin', () => {
+  const view = { width: 800, height: 600 };
+  const world = { width: 1280, height: 960, margin: 192 };
+
+  it('pans up to the margin past each edge, and no further', () => {
+    let cam = panBy({ x: 0, y: 0, zoom: 1 }, 5000, 5000, view, world); // drag far right/down: view goes up-left
+    expect(cam).toMatchObject({ x: -192, y: -192 });
+    cam = panBy(cam, -10000, -10000, view, world);
+    expect(cam).toMatchObject({ x: 1280 + 192 - 800, y: 960 + 192 - 600 });
+  });
+
+  it('minimum zoom still fits the farm, not the farm plus border', () => {
+    expect(minZoom(view, world)).toBe(minZoom(view, { width: 1280, height: 960 }));
+  });
+
+  it('at minimum zoom the bottom row can be scrolled clear of the bottom edge', () => {
+    const z = minZoom(view, world);
+    const cam = clampCamera({ x: 0, y: 1e6, zoom: z }, view, world);
+    const bottomOnScreen = (960 - cam.y) * z;
+    expect(view.height - bottomOnScreen).toBeGreaterThanOrEqual(100); // room for the quick bar
+  });
+});

@@ -17,17 +17,24 @@ export interface Size {
   height: number;
 }
 
+/** The farm's size, plus how far (world px) the view may go past each edge, over the border scenery. */
+export interface World extends Size {
+  margin?: number;
+}
+
 /** Smallest zoom: the whole farm fits in the viewport. */
 export function minZoom(view: Size, world: Size): number {
   return Math.min(MAX_ZOOM, view.width / world.width, view.height / world.height);
 }
 
-function clampAxis(pos: number, viewWorld: number, worldSize: number): number {
-  // View larger than the map on this axis: the map may sit anywhere fully inside the view
+function clampAxis(pos: number, viewWorld: number, worldSize: number, margin: number): number {
+  const lo = 0 - margin; // not -margin: that is -0 when there is no margin
+  const hi = worldSize + margin;
+  // View larger than map plus margin on this axis: that area may sit anywhere fully inside the view
   // (not forced to the centre, so zooming toward the cursor keeps the cursor's tile in place).
-  if (viewWorld >= worldSize) return Math.min(Math.max(pos, worldSize - viewWorld), 0);
-  // View smaller than the map: the view may not go past any map edge.
-  return Math.min(Math.max(pos, 0), worldSize - viewWorld);
+  if (viewWorld >= hi - lo) return Math.min(Math.max(pos, hi - viewWorld), lo);
+  // Otherwise the view may not go further than the margin past any map edge.
+  return Math.min(Math.max(pos, lo), hi - viewWorld);
 }
 
 /** A camera at minimum zoom with the whole farm centred. */
@@ -36,13 +43,14 @@ export function fitCamera(view: Size, world: Size): Camera {
   return { zoom, x: (world.width - view.width / zoom) / 2, y: (world.height - view.height / zoom) / 2 };
 }
 
-/** Clamps zoom to its limits and position so the map never leaves the screen. */
-export function clampCamera(cam: Camera, view: Size, world: Size): Camera {
+/** Clamps zoom to its limits, and position so the view goes at most `world.margin` past the map. */
+export function clampCamera(cam: Camera, view: Size, world: World): Camera {
   const zoom = Math.min(MAX_ZOOM, Math.max(minZoom(view, world), cam.zoom));
+  const margin = world.margin ?? 0;
   return {
     zoom,
-    x: clampAxis(cam.x, view.width / zoom, world.width),
-    y: clampAxis(cam.y, view.height / zoom, world.height),
+    x: clampAxis(cam.x, view.width / zoom, world.width, margin),
+    y: clampAxis(cam.y, view.height / zoom, world.height, margin),
   };
 }
 
@@ -55,12 +63,12 @@ export function worldToScreen(cam: Camera, wx: number, wy: number): { x: number;
 }
 
 /** Moves the camera by a screen-space delta (e.g. a mouse drag). */
-export function panBy(cam: Camera, dxScreen: number, dyScreen: number, view: Size, world: Size): Camera {
+export function panBy(cam: Camera, dxScreen: number, dyScreen: number, view: Size, world: World): Camera {
   return clampCamera({ ...cam, x: cam.x - dxScreen / cam.zoom, y: cam.y - dyScreen / cam.zoom }, view, world);
 }
 
 /** Zooms by `factor`, keeping the world point under (sx, sy) fixed on screen. */
-export function zoomAt(cam: Camera, sx: number, sy: number, factor: number, view: Size, world: Size): Camera {
+export function zoomAt(cam: Camera, sx: number, sy: number, factor: number, view: Size, world: World): Camera {
   const anchor = screenToWorld(cam, sx, sy);
   const zoom = Math.min(MAX_ZOOM, Math.max(minZoom(view, world), cam.zoom * factor));
   return clampCamera({ zoom, x: anchor.x - sx / zoom, y: anchor.y - sy / zoom }, view, world);

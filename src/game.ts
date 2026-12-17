@@ -16,6 +16,7 @@ import { loadAssets, type Assets } from './render/assets';
 import { FarmerView } from './render/farmerView';
 import { JobBarsView } from './render/jobBarsView';
 import { MapView } from './render/mapView';
+import { PAN_MARGIN_TILES } from './render/tileArt';
 import { OrderMarkersView } from './render/orderMarkersView';
 import { PendingCropsView } from './render/pendingCropsView';
 import { PlantAlertsView } from './render/plantAlertsView';
@@ -124,7 +125,8 @@ export class Game {
     this.assets = await loadAssets();
     this.buildViews();
 
-    const world = { width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE };
+    // The camera may pan over the drawn border, so every farm edge can be brought clear of the UI.
+    const world = { width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE, margin: PAN_MARGIN_TILES * TILE_SIZE };
     this.cameraController = new CameraController(this.app.canvas, world, {
       onHover: (sx, sy) => (this.pointer = sx === null || sy === null ? null : { x: sx, y: sy }),
       onClick: (sx, sy) => this.select(this.pick(sx, sy)),
@@ -144,7 +146,7 @@ export class Game {
   /** Creates the map and agent views for the current state. */
   private buildViews(): void {
     const assets = this.assets!;
-    this.mapView = new MapView(this.state.map);
+    this.mapView = new MapView(this.state.map, assets.tiles);
     this.farmerViews = this.state.farmers.map(() => new FarmerView(assets.farmer));
     this.jobBars = new JobBarsView();
     this.pendingCrops = new PendingCropsView();

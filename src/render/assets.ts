@@ -3,6 +3,16 @@ import farmerJson from '../../assets/sprites/farmer.json';
 import farmerUrl from '../../assets/sprites/farmer.png?url';
 import markersJson from '../../assets/sprites/order-markers.json';
 import markersUrl from '../../assets/sprites/order-markers.png?url';
+import bedsJson from '../../assets/sprites/beds.json';
+import bedsUrl from '../../assets/sprites/beds.png?url';
+import farmhouseJson from '../../assets/sprites/farmhouse.json';
+import farmhouseUrl from '../../assets/sprites/farmhouse.png?url';
+import fenceJson from '../../assets/sprites/fence.json';
+import fenceUrl from '../../assets/sprites/fence.png?url';
+import groundJson from '../../assets/sprites/ground.json';
+import groundUrl from '../../assets/sprites/ground.png?url';
+import standJson from '../../assets/sprites/stand.json';
+import standUrl from '../../assets/sprites/stand.png?url';
 import type { Clip } from './clip';
 import { PLANT_ART } from '../plants/art';
 import { SPECIES_IDS, type SpeciesId } from '../plants';
@@ -23,7 +33,21 @@ export interface Assets {
   plants: Partial<Record<SpeciesId, Texture[]>>;
   /** Order marker frames (water, harvest, clear). Undefined when the sheet failed; the view draws plain badges. */
   orderMarkers?: Texture[];
+  /** Farmstead and ground sheets (frame indexes in `tileArt.ts`). A sheet that failed is missing; its view draws flat colours. */
+  tiles: TileSheets;
 }
+
+export const TILE_SHEETS = ['ground', 'beds', 'fence', 'farmhouse', 'stand'] as const;
+export type TileSheet = (typeof TILE_SHEETS)[number];
+export type TileSheets = Partial<Record<TileSheet, Texture[]>>;
+
+export const TILE_SOURCES: Record<TileSheet, { url: string; json: unknown }> = {
+  ground: { url: groundUrl, json: groundJson },
+  beds: { url: bedsUrl, json: bedsJson },
+  fence: { url: fenceUrl, json: fenceJson },
+  farmhouse: { url: farmhouseUrl, json: farmhouseJson },
+  stand: { url: standUrl, json: standJson },
+};
 
 /** Loads one sheet into its frame textures. Undefined (and one console.error) if it cannot be loaded. */
 export type SheetLoader = (role: string, url: string, json: unknown) => Promise<Texture[] | undefined>;
@@ -67,12 +91,13 @@ async function loadCharacter(role: string, url: string, json: unknown): Promise<
   return clips;
 }
 
-const loadPlantFrames: SheetLoader = async (role, url, json) => (await loadFrames(role, url, json))?.textures;
+/** The default SheetLoader: the sheet's frame textures, or undefined after one console.error. */
+export const loadSheetFrames: SheetLoader = async (role, url, json) => (await loadFrames(role, url, json))?.textures;
 
 /** Loads each species' sheet once. A failing sheet leaves only that species undefined. */
 export async function loadPlants(
   art: Record<SpeciesId, SpeciesArt> = PLANT_ART,
-  load: SheetLoader = loadPlantFrames,
+  load: SheetLoader = loadSheetFrames,
 ): Promise<Assets['plants']> {
   const plants: Assets['plants'] = {};
   await Promise.all(
@@ -85,12 +110,29 @@ export async function loadPlants(
 }
 
 /** Loads the order marker sheet. Undefined (and one console.error) if it cannot be loaded. */
-export async function loadOrderMarkers(url: string = markersUrl, json: unknown = markersJson, load: SheetLoader = loadPlantFrames): Promise<Texture[] | undefined> {
+export async function loadOrderMarkers(url: string = markersUrl, json: unknown = markersJson, load: SheetLoader = loadSheetFrames): Promise<Texture[] | undefined> {
   return load('order-markers', url, json);
+}
+
+/** Loads the ground, beds, fence and farmhouse sheets. A failing sheet is left out; the others still load. */
+export async function loadTiles(sources = TILE_SOURCES, load: SheetLoader = loadSheetFrames): Promise<TileSheets> {
+  const tiles: TileSheets = {};
+  await Promise.all(
+    TILE_SHEETS.map(async (name) => {
+      const textures = await load(name, sources[name].url, sources[name].json);
+      if (textures) tiles[name] = textures;
+    }),
+  );
+  return tiles;
 }
 
 /** Load every sprite sheet once. Never throws: failures become undefined entries. */
 export async function loadAssets(): Promise<Assets> {
-  const [farmer, plants, orderMarkers] = await Promise.all([loadCharacter('farmer', farmerUrl, farmerJson), loadPlants(), loadOrderMarkers()]);
-  return { farmer, plants, orderMarkers };
+  const [farmer, plants, orderMarkers, tiles] = await Promise.all([
+    loadCharacter('farmer', farmerUrl, farmerJson),
+    loadPlants(),
+    loadOrderMarkers(),
+    loadTiles(),
+  ]);
+  return { farmer, plants, orderMarkers, tiles };
 }
