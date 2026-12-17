@@ -15,14 +15,14 @@ A bed SHALL be a rectangle of 1×1 up to 6×6 tiles with a state, untilled or du
 - **THEN** the tile is walkable
 
 ### Requirement: Place a new bed
-The player SHALL be able to choose the Bed tool and drag a rectangle on the map to place a new untilled bed. Every tile in it must be in bounds, grass terrain and free of structures, and the rectangle may be at most 6×6. Escape or right-click leaves the tool without placing.
+The player SHALL be able to choose the Bed tool and drag a rectangle on the map to place a new untilled bed. Every tile in it must be in bounds, plain grass terrain (not path or yard) and free of structures, and the rectangle may be at most 6×6. Escape or right-click leaves the tool without placing.
 
 #### Scenario: Valid placement
 - **WHEN** the player drags a 3×2 rectangle over free grass with the Bed tool
 - **THEN** a 3×2 untilled bed appears there
 
 #### Scenario: Invalid placement
-- **WHEN** the dragged rectangle covers a path tile, a structure or an existing bed
+- **WHEN** the dragged rectangle covers a path tile, a yard tile, a structure or an existing bed
 - **THEN** the preview is shown as invalid and releasing places nothing
 
 #### Scenario: Size clamped
@@ -53,11 +53,15 @@ A dig job SHALL need 20 game minutes of work per bed tile. The farmer works it s
 - **AND** the bed's state changes from untilled to dug
 
 ### Requirement: Bed visuals
-Untilled and dug beds SHALL each be drawn in their own flat color, distinct from grass, path and other structures, with an outline showing the bed's edge.
+Untilled and dug beds SHALL each be drawn from their own soil art, distinct from grass, path and other structures, with a rim showing the bed's outer edge. Where art is missing they SHALL be drawn in flat colours with an outline.
 
 #### Scenario: Digging changes the look
 - **WHEN** a dig job on a bed completes
-- **THEN** the bed is drawn in the dug-soil color
+- **THEN** the bed is drawn in the dug-soil art
+
+#### Scenario: Fallback colours
+- **WHEN** the bed sheet fails to load
+- **THEN** beds are drawn in their flat colours with an outline
 
 ### Requirement: Bed inspection
 Clicking a bed tile SHALL show in the tile panel that the tile belongs to a bed, the bed's size and its state. For a dug bed it also shows the clicked tile's crop: empty, planting ordered (with the crop), or planted (with the crop).
