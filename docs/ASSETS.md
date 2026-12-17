@@ -1,5 +1,7 @@
 # Art assets
 
+How sprites *look* (palette, perspective, sizes, shading, animation) is in [ART_STYLE.md](ART_STYLE.md). How to make one step by step is the `make-sprite` skill ([.claude/skills/make-sprite/SKILL.md](../.claude/skills/make-sprite/SKILL.md)). This file covers where art lives and how it gets into the game.
+
 ## Layout
 
 Art lives under `assets/`. Each sprite keeps three files side by side under one base name:
@@ -9,6 +11,7 @@ assets/sprites/farmer.aseprite   editable source
 assets/sprites/farmer.png        exported spritesheet
 assets/sprites/farmer.json       exported metadata
 assets/sprites/preview/*.gif     previews; never loaded by the game
+assets/palette/endesga-32.gpl    master palette; the only source of sprite colour
 ```
 
 Vite imports the `.png` (`?url`) and `.json` straight from `assets/`, so a missing or renamed file fails the build.
@@ -48,3 +51,19 @@ The MCP tools save under `~/.local/share/aseprite-mcp/`, not the project. After 
 2. Re-export the `.png` and `.json` (and previews) from that copy, using absolute paths into `assets/`.
 
 Otherwise the committed sheet drifts from its source.
+
+New and edited sprites follow the `make-sprite` skill, which runs these steps for you.
+
+## Conformance test
+
+`pnpm test` runs `src/render/artAssets.test.ts` over every `assets/sprites/*.png` that has a `.json` beside it. A sheet fails when:
+
+- a frame is not a whole number of 32 px tiles,
+- a pixel is semi-transparent (alpha other than 0 or 255), or
+- an opaque pixel's colour is not in `assets/palette/endesga-32.gpl`.
+
+Failures name the sheet, the colour and the frame and pixel where it occurs. The checks themselves are in `src/render/artConformance.ts`.
+
+### Exemptions
+
+Sheets made before the style guide can be listed in `EXEMPT` in the test, each with the change that will migrate it. They still get the frame-size check, skip the palette and alpha checks, and show up as **skipped** in every test run (`farmer is EXEMPT ... until refine-farmer-sprite`). Never exempt new art.
