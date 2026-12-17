@@ -20,6 +20,8 @@ Early development. What works today:
 - **A job queue**: orders are queued first-in, first-out; the farmer takes the oldest job they
   can reach. Jobs can be cancelled, and the jobs panel shows status and progress.
 - **Beds**: mark out plots of up to 6×6 tiles and order the farmer to dig them.
+- **Inventory**: a 30-slot farmhouse storage and the farmer's 10-slot pack (quick bar). The farmer
+  fetches and stores goods at the farmhouse door on your orders.
 
 Next up: crops (planting, watering, growth, harvest), then chickens and storage.
 
@@ -59,10 +61,18 @@ pnpm run build    # typecheck + production build into dist/
 | 1 / 2 / 3 | 1× / 2× / 4× speed (also unpauses) |
 | **Bed** button (bottom toolbar) | Bed tool: left-drag on free grass to mark out a bed, up to 6×6 (green preview = valid, red = invalid). Esc or right-click leaves the tool |
 | **Dig** (tile panel, on an untilled bed) | Queue a dig job for that bed; works while paused |
+| Click a farmhouse tile | Open the storage window: click a usable stack (seeds, fertilizer) to queue a fetch into the farmer's pack; Esc or × closes |
+| Quick bar (bottom centre) | Left-click a filled slot to select it as the brush (click again to clear; does nothing yet). Right-click a filled slot to queue a store back to the farmhouse. Dashed slots have a fetch or store pending |
 | **Jobs** button / J | Open or close the jobs panel: every job oldest first, with status, progress and Cancel |
 
 The farmer works 06:00–20:00. They take the oldest job they can reach, walk to it and work it;
 at 20:00 they go home and resume the same job at 06:00. A progress bar over the bed shows the work.
+
+### Dev hook
+
+The farmhouse starts empty and nothing produces items yet. In `pnpm dev`, seed it from the browser
+console: `game.debugGive('wheatSeeds', 70)` (also `tomatoSeeds`, `fertilizer`, `eggs`). Not
+available in production builds.
 
 ## Code layout
 
