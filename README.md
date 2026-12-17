@@ -70,9 +70,14 @@ at 20:00 they go home and resume the same job at 06:00. A progress bar over the 
 
 ### Dev hook
 
-The farmhouse starts empty and nothing produces items yet. In `pnpm dev`, seed it from the browser
-console: `game.debugGive('wheatSeeds', 70)` (also `tomatoSeeds`, `fertilizer`, `eggs`). Not
-available in production builds.
+The farmhouse starts empty and nothing produces items yet. In `pnpm dev`, press backquote (`` ` ``)
+to open the debug panel. Its **Items** section gives any item type and quantity to the farmhouse
+(Give is disabled with a "won't fit" hint when the amount doesn't fit), adds one full stack with
+"+1 stack", and clears storage with "Empty farmhouse". It works while paused and doesn't pause the
+game. Sections can be collapsed, and the key is ignored while typing in a field.
+
+The console still works too: `game.debugGive('wheatSeeds', 70)` (also `tomatoSeeds`, `fertilizer`,
+`eggs`). Quantities must be positive whole numbers. None of this exists in production builds.
 
 ## Code layout
 

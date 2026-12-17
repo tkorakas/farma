@@ -19,13 +19,15 @@ export function keyToCommand(code: string): Command | null {
   }
 }
 
-export type UiAction = 'toggleJobs';
+export type UiAction = 'toggleJobs' | 'toggleDebug';
 
 /** Keyboard shortcuts for UI-only actions (no sim command). Returns null for other keys. */
 export function keyToUiAction(code: string): UiAction | null {
   switch (code) {
     case 'KeyJ':
       return 'toggleJobs';
+    case 'Backquote':
+      return 'toggleDebug';
     default:
       return null;
   }

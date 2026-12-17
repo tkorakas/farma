@@ -9,6 +9,14 @@ function press(state: ReturnType<typeof createGame>, code: string) {
   step(state);
 }
 
+describe('ui action keys', () => {
+  it('maps J to the jobs panel and backquote to the debug panel', () => {
+    expect(keyToUiAction('KeyJ')).toBe('toggleJobs');
+    expect(keyToUiAction('Backquote')).toBe('toggleDebug');
+    expect(keyToUiAction('KeyQ')).toBeNull();
+  });
+});
+
 describe('keyboard shortcuts → commands', () => {
   it('maps Space and 1/2/3', () => {
     expect(keyToCommand('Space')).toEqual({ type: 'togglePause' });

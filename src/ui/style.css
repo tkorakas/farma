@@ -174,3 +174,36 @@ button.selected { border-color: var(--accent); } /* chosen speed while paused */
 .storage-window .close { padding: 0 8px; font-size: 18px; line-height: 1.4; }
 .storage-window .count { color: var(--muted); font-size: 13px; }
 .storage-window .grid { display: grid; grid-template-columns: repeat(6, 52px); gap: 4px; margin-top: 10px; }
+
+/* Debug panel (dev builds only): left of the tile panel so both stay visible. */
+.debug-panel {
+  position: absolute;
+  top: 64px;
+  right: 244px;
+  width: 240px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+.debug-panel header { display: flex; align-items: center; justify-content: space-between; }
+.debug-panel h2 { font-size: 15px; margin: 0; }
+.debug-panel .close { padding: 0 8px; font-size: 18px; line-height: 1.4; }
+.debug-section { margin-top: 10px; border-top: 1px solid var(--panel-border); padding-top: 8px; }
+.debug-section-title { width: 100%; text-align: left; font-weight: 600; }
+.debug-section-body { margin-top: 8px; }
+.debug-items .row { display: flex; gap: 6px; margin-bottom: 6px; }
+.debug-items select, .debug-items input {
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 3px 6px;
+  min-width: 0;
+}
+.debug-items select { flex: 1; }
+.debug-items input { width: 72px; }
+.debug-items button { flex: 1; }
+.debug-items button:disabled { opacity: 0.4; cursor: not-allowed; }
+.debug-items .warn { color: #f0a35e; font-size: 13px; margin: 0 0 6px; }
+.debug-items .muted { color: var(--muted); }

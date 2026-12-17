@@ -28,6 +28,8 @@ export class Game {
   selected: TilePos | null = null;
   tool: Tool = 'select';
   jobsOpen = false;
+  /** Dev builds only: the debug panel is open. */
+  debugOpen = false;
   /** Quick bar slot chosen as the brush (UI state, not sim). Does nothing yet. */
   activeSlot: number | null = null;
   /** Bed tool drag in progress: the tile where it started and the tile under the cursor. */
@@ -106,6 +108,11 @@ export class Game {
     this.notify();
   }
 
+  toggleDebug(): void {
+    this.debugOpen = !this.debugOpen;
+    this.notify();
+  }
+
   /** Subscribe to per-frame updates (for the UI). Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -178,8 +185,13 @@ export class Game {
       else this.select(null);
       return;
     }
-    if (keyToUiAction(e.code) === 'toggleJobs') {
+    const action = keyToUiAction(e.code);
+    if (action === 'toggleJobs') {
       this.toggleJobs();
+      return;
+    }
+    if (action === 'toggleDebug') {
+      if (import.meta.env.DEV) this.toggleDebug();
       return;
     }
     const command = keyToCommand(e.code);
