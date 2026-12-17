@@ -94,7 +94,8 @@ Its **Plants** section has **Water all** (every living plant counts as just wate
 `debugWaterAll` and `debugGrowDay`.
 
 The console still works too: `game.debugGive('wheatSeeds', 70)` (also `tomatoSeeds`, `fertilizer`,
-`eggs`). Quantities must be positive whole numbers. None of this exists in production builds.
+`eggs`, and one seed item per vegetable: `radishSeeds`, `lettuceSeeds`, `peaSeeds`, `carrotSeeds`,
+`cucumberSeeds`, `beetrootSeeds`, `onionSeeds`, `cabbageSeeds`, `potatoSeeds`, `pumpkinSeeds`). Quantities must be positive whole numbers. None of this exists in production builds.
 
 ## Code layout
 

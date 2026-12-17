@@ -12,7 +12,8 @@ game.setMenuOpen(true); // start on the menu: New Game, or Continue from a save
 render(h(App, { game }), document.getElementById('ui')!);
 
 // Dev builds only: inspect the running game from the browser console (`game.state`),
-// and put items in the farmhouse with `game.debugGive('wheatSeeds', 70)`.
+// and put items in the farmhouse with `game.debugGive('wheatSeeds', 70)`
+// (also `tomatoSeeds`, `carrotSeeds`, `potatoSeeds`, ... one `<name>Seeds` item per species).
 if (import.meta.env.DEV) {
   Object.assign(game, {
     debugGive: (item: ItemType, qty: number) => game.send({ type: 'debugGive', item, qty }),

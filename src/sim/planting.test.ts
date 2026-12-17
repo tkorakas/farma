@@ -159,6 +159,20 @@ describe('plant job', () => {
     expect(pack.slots[0]!.qty).toBe(19);
     expect(pack.slots[1]!.qty).toBe(9);
   });
+
+  it('each vegetable seed plants its own species', () => {
+    const state = createGame();
+    enqueue(state, { type: 'setSpeed', speed: 1 });
+    const bed = placeBed(state.map, 20, 3, 3, 1)!;
+    bed.bed = 'dug';
+    const pack = state.farmers[0]!.pack;
+    pack.slots[0] = { item: 'carrotSeeds', qty: 5 };
+    pack.slots[1] = { item: 'pumpkinSeeds', qty: 5 };
+    pack.slots[2] = { item: 'peaSeeds', qty: 5 };
+    for (let tile = 0; tile < 3; tile++) enqueue(state, { type: 'orderPlant', bedId: bed.id, tile, packSlot: tile });
+    stepUntil(state, () => state.jobs.length === 0);
+    expect(bed.crops!.map((c) => c?.species)).toEqual(['carrot', 'pumpkin', 'peas']);
+  });
 });
 
 describe('planted tiles live', () => {
