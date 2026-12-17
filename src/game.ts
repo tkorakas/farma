@@ -9,6 +9,7 @@ import type { SimEvent } from './sim/step';
 import { screenToTile, screenToWorld, TILE_SIZE, worldToScreen } from './render/camera';
 import { CameraController, isTyping, type DragTool } from './render/cameraController';
 import { BACKGROUND } from './render/colors';
+import { loadAssets } from './render/assets';
 import { FarmerView } from './render/farmerView';
 import { JobBarsView } from './render/jobBarsView';
 import { MapView } from './render/mapView';
@@ -76,11 +77,12 @@ export class Game {
     });
     host.appendChild(this.app.canvas);
 
+    const assets = await loadAssets();
     this.mapView = new MapView(this.state.map);
-    this.farmerViews = this.state.farmers.map(() => new FarmerView());
+    this.farmerViews = this.state.farmers.map(() => new FarmerView(assets.farmer));
     this.jobBars = new JobBarsView();
     this.pendingCrops = new PendingCropsView();
-    this.mapView.overlay.addChild(this.pendingCrops.root, ...this.farmerViews.map((v) => v.root), this.jobBars.root);
+    this.mapView.overlay.addChild(this.pendingCrops.root, this.jobBars.root, ...this.farmerViews.map((v) => v.root));
     this.app.stage.addChild(this.mapView.root);
 
     const world = { width: MAP_WIDTH * TILE_SIZE, height: MAP_HEIGHT * TILE_SIZE };
@@ -199,7 +201,7 @@ export class Game {
     this.mapView.setHighlights(this.hovered, this.selected);
     const preview = this.bedPreview();
     this.mapView.setBedPreview(preview, !!preview && canPlaceBed(this.state.map, preview.x, preview.y, preview.w, preview.h));
-    this.state.farmers.forEach((f, i) => this.farmerViews[i]?.update(f, this.loop.alpha));
+    this.state.farmers.forEach((f, i) => this.farmerViews[i]?.update(f, this.loop.alpha, this.state, realMs));
     this.jobBars.update(this.state);
     this.pendingCrops.update(this.state);
     this.notify();

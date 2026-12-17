@@ -8,6 +8,7 @@ Built with TypeScript, [PixiJS](https://pixijs.com/) (map rendering) and
 [Preact](https://preactjs.com/) (HTML UI), bundled with Vite and tested with Vitest.
 
 - Game design: [`docs/DESIGN.md`](docs/DESIGN.md)
+- Art assets and export contract: [`docs/ASSETS.md`](docs/ASSETS.md)
 - Specs and planned changes: [`openspec/`](openspec/) (see [Workflow](#workflow))
 
 ## Status
