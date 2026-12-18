@@ -6,6 +6,8 @@ export type Command =
   | { type: 'setSpeed'; speed: Speed } // also unpauses
   | { type: 'togglePause' }
   | { type: 'placeBed'; x: number; y: number; w: number; h: number }
+  /** Turns a bed back into grass at once, cancelling every job aimed at it. */
+  | { type: 'removeBed'; bedId: number }
   | { type: 'orderDig'; bedId: number }
   | { type: 'orderFetch'; fromSlot: number }
   | { type: 'orderStore'; packSlot: number }

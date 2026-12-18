@@ -19,6 +19,9 @@ export const CLEAR_MINUTES = 8;
 /** Largest bed side length, in tiles. */
 export const BED_MAX_SIZE = 6;
 
+/** Tiles of ground a new bed must keep from every other bed, sides and corners (0 lets beds touch). */
+export const BED_GAP = 1;
+
 /** An idle farmer with nothing reachable re-scans the queue at least this often (in steps). */
 export const IDLE_RESCAN_STEPS = 10;
 

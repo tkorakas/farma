@@ -1,4 +1,4 @@
-import { placeBed } from './beds';
+import { placeBed, removeBed } from './beds';
 import { advanceMinute } from './clock';
 import type { Command } from './commands';
 import { updateFarmers } from './farmer';
@@ -14,7 +14,7 @@ import { findStorage, orderFetch, orderStore } from './transfers';
 
 export type SimEvent =
   | { type: 'newDay'; day: number }
-  /** Structures were added or changed (e.g. bed placed or dug): redraw the structure layer. */
+  /** Structures were added, changed or removed (e.g. bed placed, dug or removed): redraw the structure layer. */
   | { type: 'structuresChanged' };
 
 function applyCommand(state: GameState, command: Command, events: SimEvent[]): void {
@@ -31,6 +31,9 @@ function applyCommand(state: GameState, command: Command, events: SimEvent[]): v
         state.revision++;
         events.push({ type: 'structuresChanged' });
       }
+      break;
+    case 'removeBed':
+      if (removeBed(state, command.bedId)) events.push({ type: 'structuresChanged' });
       break;
     case 'orderDig': {
       const bed = state.map.structures[command.bedId];

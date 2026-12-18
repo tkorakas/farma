@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bedTileAt, bedTileIndex, canPlaceBed, dragRect, footprintTiles, placeBed } from './beds';
+import { bedKeepOutTiles, bedTileAt, bedTileIndex, canPlaceBed, dragRect, footprintTiles, placeBed, removeBed } from './beds';
 import { PLANTS } from '../plants';
 import { ITEMS } from './items';
 import { newPlant } from './lifecycle';
 import { doorTile, generateStartingLayout } from './layout';
-import { createMap, getStructureAt, isWalkable, setTerrain, Terrain, type Structure } from './map';
+import { createMap, getStructureAt, isWalkable, placeStructure, setTerrain, Terrain, type Structure } from './map';
 import { findPath } from './pathfinding';
+import { freeSeeds } from './planting';
+import { findStorage } from './transfers';
 import { createGame, enqueue } from './state';
 import { step } from './step';
 import { BED_MAX_SIZE } from './tuning';
@@ -56,6 +58,26 @@ describe('canPlaceBed / placeBed', () => {
     expect(canPlaceBed(map, 14, 8, 2, 2)).toBe(false);
   });
 
+  it('rejects a bed touching another bed on a side', () => {
+    expect(canPlaceBed(map, 17, 7, 2, 2)).toBe(false); // right of the (14,7) bed
+    expect(canPlaceBed(map, 14, 9, 3, 1)).toBe(false); // below it
+  });
+
+  it('rejects a bed touching another bed only at a corner', () => {
+    expect(canPlaceBed(map, 17, 9, 1, 1)).toBe(false); // diagonal to (16,8)
+    expect(canPlaceBed(map, 18, 14, 2, 2)).toBe(false); // diagonal to (17,13)
+  });
+
+  it('accepts a bed one tile of grass away from every other bed', () => {
+    expect(canPlaceBed(map, 18, 7, 2, 2)).toBe(true);
+    expect(canPlaceBed(map, 14, 15, 4, 2)).toBe(true);
+  });
+
+  it('accepts a bed right next to the fence or the path', () => {
+    expect(canPlaceBed(map, 1, 1, 2, 2)).toBe(true); // fence at x=0 and y=0
+    expect(canPlaceBed(map, 11, 12, 1, 3)).toBe(true); // path at x=10
+  });
+
   it('rejects over-size, empty and out-of-bounds rectangles', () => {
     expect(canPlaceBed(map, 20, 3, BED_MAX_SIZE + 1, 1)).toBe(false);
     expect(canPlaceBed(map, 20, 3, 1, BED_MAX_SIZE + 1)).toBe(false);
@@ -73,6 +95,94 @@ describe('canPlaceBed / placeBed', () => {
     const all = beds(state.map.structures);
     expect(all).toHaveLength(before + 1);
     expect(getStructureAt(state.map, 22, 4)).toMatchObject({ kind: 'bed', w: 3, h: 2, bed: 'untilled' });
+  });
+});
+
+describe('bedKeepOutTiles', () => {
+  const key = (t: { x: number; y: number }) => `${t.x},${t.y}`;
+
+  it('is the ring of 12 tiles around a lone 2×2 bed', () => {
+    const map = createMap();
+    placeBed(map, 5, 5, 2, 2);
+    const tiles = bedKeepOutTiles(map);
+    expect(tiles).toHaveLength(12);
+    const ring = new Set(tiles.map(key));
+    for (const [x, y] of [[4, 4], [7, 4], [4, 7], [7, 7], [5, 4], [4, 6], [7, 5], [6, 7]]) expect(ring.has(`${x},${y}`)).toBe(true);
+    expect(ring.has('5,5')).toBe(false); // the bed itself
+  });
+
+  it('is clipped at the map edge', () => {
+    const map = createMap();
+    placeBed(map, 0, 0, 2, 2);
+    expect(bedKeepOutTiles(map).map(key).sort()).toEqual(['0,2', '1,2', '2,0', '2,1', '2,2']);
+  });
+
+  it('leaves out path, yard and structure tiles', () => {
+    const map = createMap();
+    placeBed(map, 5, 5, 2, 2);
+    setTerrain(map, 4, 5, Terrain.Path);
+    setTerrain(map, 4, 6, Terrain.Yard);
+    placeStructure(map, 'fence', 7, 4, 1, 1);
+    const ring = bedKeepOutTiles(map).map(key);
+    expect(ring).toHaveLength(9);
+    for (const t of ['4,5', '4,6', '7,4']) expect(ring).not.toContain(t);
+  });
+
+  it('is empty with no beds', () => {
+    expect(bedKeepOutTiles(createMap())).toEqual([]);
+  });
+});
+
+describe('removeBed', () => {
+  it('cancels queued dig jobs and frees the tiles', () => {
+    const state = createGame();
+    const bed = placeBed(state.map, 20, 3, 2, 2)!;
+    enqueue(state, { type: 'orderDig', bedId: bed.id });
+    step(state);
+    expect(state.jobs).toHaveLength(1);
+    expect(removeBed(state, bed.id)).toBe(true);
+    expect(state.jobs).toEqual([]);
+    expect(state.map.structures[bed.id]).toBeUndefined();
+    for (const t of footprintTiles(bed)) expect(getStructureAt(state.map, t.x, t.y)).toBeNull();
+  });
+
+  it('cancels plant jobs, frees their seeds and makes the assigned farmer idle', () => {
+    const state = createGame();
+    enqueue(state, { type: 'setSpeed', speed: 1 });
+    const bed = placeBed(state.map, 20, 3, 2, 1)!;
+    bed.bed = 'dug';
+    const farmer = state.farmers[0]!;
+    farmer.pack.slots[0] = { item: 'wheatSeeds', qty: 20 };
+    enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 0, packSlot: 0 });
+    enqueue(state, { type: 'orderPlant', bedId: bed.id, tile: 1, packSlot: 0 });
+    for (let i = 0; i < 2000 && farmer.jobId === null; i++) step(state);
+    expect(farmer.jobId).not.toBeNull();
+    expect(freeSeeds(state, 0)).toBe(18);
+
+    removeBed(state, bed.id);
+    expect(state.jobs).toEqual([]);
+    expect(farmer.jobId).toBeNull();
+    expect(farmer.activity).toBe('idle');
+    expect(freeSeeds(state, 0)).toBe(20);
+  });
+
+  it('keeps jobs aimed at other structures', () => {
+    const state = createGame();
+    findStorage(state)!.inventory!.slots[0] = { item: 'wheatSeeds', qty: 5 };
+    const bed = placeBed(state.map, 20, 3, 2, 2)!;
+    enqueue(state, { type: 'orderFetch', fromSlot: 0 });
+    enqueue(state, { type: 'orderDig', bedId: bed.id });
+    step(state);
+    removeBed(state, bed.id);
+    expect(state.jobs.map((j) => j.type)).toEqual(['fetch']);
+  });
+
+  it('ignores ids that are not beds', () => {
+    const state = createGame();
+    const house = findStorage(state)!;
+    expect(removeBed(state, house.id)).toBe(false);
+    expect(removeBed(state, 9999)).toBe(false);
+    expect(state.map.structures[house.id]).toBe(house);
   });
 });
 

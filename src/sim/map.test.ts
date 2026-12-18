@@ -8,6 +8,7 @@ import {
   MAP_HEIGHT,
   MAP_WIDTH,
   placeStructure,
+  removeStructure,
   setTerrain,
   STRUCTURE_NAMES,
   Terrain,
@@ -55,6 +56,24 @@ describe('tile grid', () => {
     expect(placeStructure(map, 'stand', 4, 4, 2, 2)).toBeNull(); // overlaps
     expect(placeStructure(map, 'stand', 39, 29, 2, 1)).toBeNull(); // out of bounds
     expect(placeStructure(map, 'stand', 5, 2, 2, 1)).not.toBeNull();
+  });
+
+  it('removeStructure frees the footprint and leaves walkable grass', () => {
+    const map = createMap();
+    const other = placeStructure(map, 'stand', 6, 2, 1, 1)!;
+    const bed = placeStructure(map, 'bed', 2, 2, 3, 2, false)!;
+    removeStructure(map, bed.id);
+    expect(map.structures[bed.id]).toBeUndefined();
+    for (let y = 2; y < 4; y++) {
+      for (let x = 2; x < 5; x++) {
+        expect(getStructureAt(map, x, y)).toBeNull();
+        expect(getTerrain(map, x, y)).toBe(Terrain.Grass);
+        expect(isWalkable(map, x, y)).toBe(true);
+      }
+    }
+    expect(getStructureAt(map, 6, 2)?.id).toBe(other.id);
+    removeStructure(map, 999); // unknown id: no-op
+    expect(Object.keys(map.structures)).toEqual([String(other.id)]);
   });
 
   it('grass and path are walkable; solid footprints are not', () => {

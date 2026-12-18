@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deserialize, SAVE_VERSION, SaveError, serialize } from './snapshot';
 import { createGame, enqueue, type GameState } from './state';
 import { step, applyCommands } from './step';
-import { getStructureAt, isWalkable, Terrain } from './map';
+import { getStructureAt, isWalkable, placeStructure, Terrain } from './map';
 import { addItems } from './inventory';
 import { findStorage } from './transfers';
 import { nextFloat } from './rng';
@@ -120,6 +120,24 @@ describe('snapshot', () => {
     const copy = roundTrip(state);
     expect(copy).toEqual(state);
     expect(copy.map.structures[bed.id]!.crops![0]).toMatchObject({ species: 'tomato', grown: 900, stalled: 12 });
+  });
+
+  it('loads two beds that touch, from before the walkway rule, and keeps both working', () => {
+    const state = createGame(3);
+    // Placed directly, as an older game could have done: (20,10) 2×2 and (22,10) 1×2 share an edge.
+    for (const [x, w] of [[20, 2], [22, 1]] as const) {
+      const bed = placeStructure(state.map, 'bed', x, 10, w, 2, false)!;
+      bed.bed = 'untilled';
+      bed.crops = Array.from({ length: w * 2 }, () => null);
+    }
+    const copy = roundTrip(state);
+    expect(copy).toEqual(state);
+    const left = getStructureAt(copy.map, 21, 10)!;
+    const right = getStructureAt(copy.map, 22, 10)!;
+    expect([left.kind, right.kind]).toEqual(['bed', 'bed']);
+    enqueue(copy, { type: 'orderDig', bedId: right.id });
+    applyCommands(copy);
+    expect(copy.jobs.map((j) => [j.type, j.target])).toEqual([['dig', right.id]]);
   });
 
   it('refuses a plant with a missing field or an unknown species', () => {

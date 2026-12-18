@@ -127,6 +127,18 @@ export function placeStructure(
   return structure;
 }
 
+/** Removes a structure and frees its footprint. Terrain is left as it is. Unknown ids are ignored. */
+export function removeStructure(map: FarmMap, id: number): void {
+  const s = map.structures[id];
+  if (!s) return;
+  for (let ty = s.y; ty < s.y + s.h; ty++) {
+    for (let tx = s.x; tx < s.x + s.w; tx++) {
+      if (map.structureId[tileIndex(map, tx, ty)] === id) map.structureId[tileIndex(map, tx, ty)] = NO_STRUCTURE;
+    }
+  }
+  delete map.structures[id];
+}
+
 export function isWalkable(map: FarmMap, x: number, y: number): boolean {
   if (!inBounds(map, x, y)) return false;
   const structure = getStructureAt(map, x, y);

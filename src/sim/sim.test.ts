@@ -75,6 +75,35 @@ describe('command queue', () => {
   });
 });
 
+describe('removeBed command', () => {
+  it('removes a bed while paused, and a new bed fits on the freed tiles', () => {
+    const state = createGame();
+    enqueue(state, { type: 'placeBed', x: 20, y: 3, w: 3, h: 2 });
+    step(state);
+    const bed = getStructureAt(state.map, 20, 3)!;
+    const revision = state.revision;
+    enqueue(state, { type: 'removeBed', bedId: bed.id });
+    const events = step(state);
+    expect(state.clock.paused).toBe(true);
+    expect(state.tick).toBe(0);
+    expect(events).toEqual([{ type: 'structuresChanged' }]);
+    expect(state.revision).toBeGreaterThan(revision);
+    expect(getStructureAt(state.map, 21, 4)).toBeNull();
+
+    enqueue(state, { type: 'placeBed', x: 21, y: 3, w: 2, h: 2 });
+    step(state);
+    expect(getStructureAt(state.map, 21, 3)).toMatchObject({ kind: 'bed', w: 2, h: 2 });
+  });
+
+  it('does nothing for a structure that is not a bed', () => {
+    const state = createGame();
+    const house = Object.values(state.map.structures).find((s) => s.kind === 'farmhouse')!;
+    enqueue(state, { type: 'removeBed', bedId: house.id });
+    expect(step(state)).toEqual([]);
+    expect(state.map.structures[house.id]).toBe(house);
+  });
+});
+
 describe('clock', () => {
   it('new game starts paused on Day 1 06:00 at 1×', () => {
     const state = createGame();
