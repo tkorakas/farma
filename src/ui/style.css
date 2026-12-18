@@ -93,6 +93,10 @@ button.selected { border-color: var(--accent); } /* chosen speed while paused */
 .tile-panel .job-status { margin: 10px 0 0; color: var(--accent); }
 .tile-panel .action { margin-top: 10px; width: 100%; background: rgba(242, 209, 107, 0.18); }
 .tile-panel .action:hover { background: rgba(242, 209, 107, 0.32); }
+.tile-panel .remove { background: transparent; color: var(--muted); }
+.tile-panel .remove:hover { background: rgba(228, 59, 68, 0.18); color: inherit; }
+.tile-panel .remove.confirm { background: rgba(228, 59, 68, 0.28); border-color: #e43b44; color: inherit; }
+.tile-panel .remove.confirm:hover { background: rgba(228, 59, 68, 0.42); }
 
 .toolbar {
   position: absolute;
@@ -225,6 +229,20 @@ button.selected { border-color: var(--accent); } /* chosen speed while paused */
 .notice .text { cursor: pointer; }
 .notice .action { padding: 2px 8px; font-size: 13px; background: rgba(242, 209, 107, 0.18); }
 .notice .action:hover { background: rgba(242, 209, 107, 0.32); }
+
+/* Bed size while dragging: its bottom-right corner sits just above the preview's top-right corner. */
+.bed-size {
+  position: absolute;
+  transform: translate(-100%, calc(-100% - 4px));
+  padding: 2px 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--panel-bg);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  pointer-events: none;
+}
 
 .menu-backdrop {
   position: absolute;

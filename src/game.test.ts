@@ -3,6 +3,7 @@ import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_MAX_WAIT_MS, Game } from './game';
 import { PENDING_AUTOSAVE_KEY, type KeyValueStorage } from './persistence/pending';
 import { GAME_SAVE_ID, MemoryStore, type SaveRecord, type SaveStore } from './persistence/store';
 import { msPerStep } from './sim/loop';
+import { TILE_SIZE } from './render/camera';
 import { getStructureAt } from './sim/map';
 import { deserialize, SAVE_VERSION, serialize } from './sim/snapshot';
 import { createGame } from './sim/state';
@@ -331,5 +332,105 @@ describe('the knowledge book', () => {
     expect(game.state.clock.minute).toBe(minute + 30);
     game.toggleBook();
     expect(game.bookOpen).toBe(false);
+  });
+});
+
+describe('the bed size label', () => {
+  /** A game with a camera at the origin and 1:1 zoom, so screen px = world px. */
+  function withCamera(zoom = 1) {
+    const game = new Game(new MemoryStore());
+    (game as unknown as { cameraController: unknown }).cameraController = { camera: { x: 0, y: 0, zoom }, setTool() {} };
+    const tool = (game as unknown as { bedTool: { start(x: number, y: number): void; move(x: number, y: number): void; end(x: number, y: number): void } }).bedTool;
+    return { game, tool };
+  }
+  const at = (tile: number) => tile * TILE_SIZE + TILE_SIZE / 2;
+
+  it('shows W×H above the top-right corner while dragging, and nothing otherwise', () => {
+    const { game, tool } = withCamera();
+    game.setTool('bed');
+    expect(game.bedPreviewLabel()).toBeNull(); // hovering only
+    tool.start(at(20), at(3));
+    tool.move(at(23), at(5));
+    expect(game.bedPreviewLabel()).toEqual({ text: '4×3', x: 24 * TILE_SIZE, y: 3 * TILE_SIZE });
+    tool.move(at(18), at(3)); // dragged left of the anchor
+    expect(game.bedPreviewLabel()).toEqual({ text: '3×1', x: 21 * TILE_SIZE, y: 3 * TILE_SIZE });
+    tool.end(at(18), at(3));
+    expect(game.bedPreviewLabel()).toBeNull();
+  });
+
+  it('follows the zoom', () => {
+    const { game, tool } = withCamera(2);
+    game.setTool('bed');
+    tool.start(at(5) * 2, at(5) * 2);
+    expect(game.bedPreviewLabel()).toEqual({ text: '1×1', x: 6 * TILE_SIZE * 2, y: 5 * TILE_SIZE * 2 });
+  });
+
+  it('shows for invalid previews too, and not with other tools', () => {
+    const { game, tool } = withCamera();
+    game.setTool('bed');
+    tool.start(at(14), at(7)); // on a starting bed
+    tool.move(at(15), at(7));
+    expect(game.bedPreviewLabel()?.text).toBe('2×1');
+    game.setTool('select');
+    expect(game.bedPreviewLabel()).toBeNull();
+  });
+});
+
+describe('removing a bed from the tile panel', () => {
+  /** A paused game with a 2×2 bed at (20,3), selected. */
+  function withBed(dug: boolean) {
+    const game = new Game(new MemoryStore());
+    game.send({ type: 'placeBed', x: 20, y: 3, w: 2, h: 2 });
+    play(game, 1);
+    const bed = getStructureAt(game.state.map, 20, 3)!;
+    if (dug) bed.bed = 'dug';
+    game.select({ x: 20, y: 3 });
+    return { game, bed };
+  }
+
+  it('removes an untilled bed on the first press', () => {
+    const { game, bed } = withBed(false);
+    game.pressRemoveBed(bed.id);
+    expect(game.removeConfirm).toBeNull();
+    play(game, 1);
+    expect(game.state.map.structures[bed.id]).toBeUndefined();
+    expect(game.state.clock.paused).toBe(true);
+  });
+
+  it('asks before removing a dug bed, and removes it on the second press', () => {
+    const { game, bed } = withBed(true);
+    game.pressRemoveBed(bed.id);
+    expect(game.removeConfirm).toBe(bed.id);
+    play(game, 1);
+    expect(game.state.map.structures[bed.id]).toBe(bed);
+    game.pressRemoveBed(bed.id);
+    expect(game.removeConfirm).toBeNull();
+    play(game, 1);
+    expect(game.state.map.structures[bed.id]).toBeUndefined();
+  });
+
+  it('drops the confirmation when another tile is selected in between', () => {
+    const { game, bed } = withBed(true);
+    game.pressRemoveBed(bed.id);
+    game.select({ x: 25, y: 3 });
+    expect(game.removeConfirm).toBeNull();
+    game.select({ x: 21, y: 4 });
+    game.pressRemoveBed(bed.id); // asks again rather than removing
+    play(game, 1);
+    expect(game.state.map.structures[bed.id]).toBe(bed);
+    expect(game.removeConfirm).toBe(bed.id);
+  });
+
+  it('drops the confirmation when the panel closes, the tool changes or a game loads', () => {
+    const { game, bed } = withBed(true);
+    game.pressRemoveBed(bed.id);
+    game.select(null);
+    expect(game.removeConfirm).toBeNull();
+    game.pressRemoveBed(bed.id);
+    game.setTool('bed');
+    expect(game.removeConfirm).toBeNull();
+    game.pressRemoveBed(bed.id);
+    game.newGame();
+    expect(game.removeConfirm).toBeNull();
   });
 });

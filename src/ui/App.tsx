@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'preact/compat';
 import type { Game } from '../game';
+import { BedSizeLabel } from './BedSizeLabel';
 import { JobsPanel } from './JobsPanel';
 import { KnowledgeBook } from './KnowledgeBook';
 import { MenuPanel } from './MenuPanel';
@@ -23,6 +24,7 @@ export function App({ game }: { game: Game }) {
       <KnowledgeBook game={game} />
       <Toolbar game={game} />
       <QuickBar game={game} />
+      <BedSizeLabel game={game} />
       <NoticeView game={game} />
       <MenuPanel game={game} />
       {DebugPanel && (

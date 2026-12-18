@@ -50,6 +50,8 @@ export const PROGRESS_BG = 0x262b44;
 export const PROGRESS_FILL = 0x63c74d;
 export const PREVIEW_VALID = 0x63c74d;
 export const PREVIEW_INVALID = 0xe43b44;
+/** Faint shading of the walkway ring around beds, where the Bed tool may not start a new bed. */
+export const KEEP_OUT_COLOR = 0xe43b44;
 
 export const STRUCTURE_OUTLINE = 0x181425;
 export const GRID_COLOR = 0x181425;

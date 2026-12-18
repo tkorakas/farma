@@ -1,5 +1,5 @@
 import { Application } from 'pixi.js';
-import { canPlaceBed, dragRect, type Rect } from './sim/beds';
+import { bedKeepOutTiles, canPlaceBed, dragRect, type Rect } from './sim/beds';
 import type { Command } from './sim/commands';
 import { SimLoop } from './sim/loop';
 import { ITEMS } from './sim/items';
@@ -56,6 +56,8 @@ export class Game {
   debugOpen = false;
   /** Quick bar slot chosen as the brush (UI state, not sim). Seeds in it paint plant orders. */
   activeSlot: number | null = null;
+  /** The dug bed whose Remove was pressed once and now waits for the confirming press (UI state, not sim). */
+  removeConfirm: number | null = null;
   /** The notice on the map, if any (UI state, not sim). */
   notice: Notice | null = null;
   /** Whether the cursor is over the notice (it holds the notice open). Set by the notice view. */
@@ -69,6 +71,8 @@ export class Game {
   private brushPress: TilePos | null = null;
   /** Bed tool drag in progress: the tile where it started and the tile under the cursor. */
   private bedDrag: { anchor: TilePos; cursor: TilePos } | null = null;
+  /** Tool and state revision the keep-out shading was last drawn for, so it is only recomputed on change. */
+  private keepOutKey: string | null = null;
   /** Last pointer position over the canvas, so hover stays correct while the camera moves. */
   private pointer: { x: number; y: number } | null = null;
   /** Saves are written one after another, so a slow earlier write cannot land after a newer one. */
@@ -220,6 +224,7 @@ export class Game {
   };
 
   select(tile: TilePos | null): void {
+    if (tile?.x !== this.selected?.x || tile?.y !== this.selected?.y) this.removeConfirm = null;
     this.selected = tile;
     this.notify();
   }
@@ -227,6 +232,7 @@ export class Game {
   setTool(tool: Tool): void {
     if (tool === this.tool) return;
     this.tool = tool;
+    this.removeConfirm = null;
     this.bedDrag = null;
     this.syncTool();
     this.notify();
@@ -258,6 +264,22 @@ export class Game {
 
   private seedsActive(): boolean {
     return this.tool === 'select' && this.activeSeedSlot() !== null;
+  }
+
+  /**
+   * The tile panel's Remove button. An untilled bed is removed at once. A dug bed first asks for
+   * confirmation (`removeConfirm`) and is removed on the second press.
+   */
+  pressRemoveBed(bedId: number): void {
+    const bed = this.state.map.structures[bedId];
+    if (bed?.kind !== 'bed') return;
+    if (bed.bed === 'dug' && this.removeConfirm !== bedId) {
+      this.removeConfirm = bedId;
+    } else {
+      this.removeConfirm = null;
+      this.send({ type: 'removeBed', bedId });
+    }
+    this.notify();
   }
 
   showNotice(notice: Notice): void {
@@ -320,6 +342,7 @@ export class Game {
     this.mapView.applyCamera(this.cameraController.camera);
     this.hovered = this.pointer ? this.pick(this.pointer.x, this.pointer.y) : null;
     this.mapView.setHighlights(this.hovered, this.selected);
+    this.syncKeepOut();
     const preview = this.bedPreview();
     this.mapView.setBedPreview(preview, !!preview && canPlaceBed(this.state.map, preview.x, preview.y, preview.w, preview.h));
     this.state.farmers.forEach((f, i) => this.farmerViews[i]?.update(f, this.loop.alpha, this.state, realMs));
@@ -329,6 +352,25 @@ export class Game {
     this.plantsView.update(this.state);
     this.plantAlerts.update(this.state, this.cameraController.camera, this.app.screen);
     this.notify();
+  }
+
+  /**
+   * The size of the bed being dragged, as `W×H`, and where to show it: the preview's top-right corner in
+   * CSS px (the label sits just above it). Null unless a Bed tool drag is in progress.
+   */
+  bedPreviewLabel(): { text: string; x: number; y: number } | null {
+    if (this.tool !== 'bed' || !this.bedDrag || !this.cameraController) return null;
+    const r = dragRect(this.bedDrag.anchor, this.bedDrag.cursor);
+    const pos = worldToScreen(this.cameraController.camera, (r.x + r.w) * TILE_SIZE, r.y * TILE_SIZE);
+    return { text: `${r.w}×${r.h}`, ...pos };
+  }
+
+  /** Shades the bed keep-out ring while the Bed tool is active; recomputed only when the tool or state changes. */
+  private syncKeepOut(): void {
+    const key = this.tool === 'bed' ? `bed:${this.state.revision}` : 'off';
+    if (key === this.keepOutKey) return;
+    this.keepOutKey = key;
+    this.mapView.setKeepOut(this.tool === 'bed' ? bedKeepOutTiles(this.state.map) : null);
   }
 
   /** The bed rectangle being dragged, or the hovered tile while the Bed tool is idle. */
@@ -430,6 +472,7 @@ export class Game {
     this.state = state;
     this.loop = this.createLoop();
     this.selected = null;
+    this.removeConfirm = null;
     this.hovered = null;
     this.tool = 'select';
     this.activeSlot = null;
@@ -438,6 +481,7 @@ export class Game {
     this.stroke = null;
     this.brushPress = null;
     this.bedDrag = null;
+    this.keepOutKey = null;
     if (this.assets) {
       this.mapView.root.destroy({ children: true });
       this.buildViews();

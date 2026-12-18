@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import type { Rect } from '../sim/beds';
-import { getTerrain, Terrain, type FarmMap, type Structure } from '../sim/map';
+import { getTerrain, Terrain, type FarmMap, type Structure, type TilePos } from '../sim/map';
 import type { TileSheets } from './assets';
 import type { Camera } from './camera';
 import { TILE_SIZE } from './camera';
@@ -11,6 +11,7 @@ import {
   GRID_ALPHA,
   GRID_COLOR,
   HOVER_COLOR,
+  KEEP_OUT_COLOR,
   PREVIEW_INVALID,
   PREVIEW_VALID,
   SELECT_COLOR,
@@ -23,10 +24,14 @@ import { bedFrame, BORDER_TILES, FARMHOUSE_FRAME, fenceFrame, groundFrame, STAND
 
 type Tile = { x: number; y: number } | null;
 
+/** The keep-out shading is faint: a hint, not a wall. */
+const KEEP_OUT_ALPHA = 0.16;
+
 /**
  * Draws the farm map. Layers, bottom to top:
  * terrain (cached as a texture, redrawn only via redrawTerrain), grid lines, structures,
- * `overlay` (agents and job progress, added by the game), placement preview, hover/selection.
+ * bed keep-out ring, `overlay` (agents and job progress, added by the game), placement preview,
+ * hover/selection.
  * Terrain, beds, fence, gate and farmhouse are drawn from their sheets in `tiles`; any whose sheet is
  * missing is drawn in flat colours instead. Reads sim state; never mutates it.
  */
@@ -38,6 +43,8 @@ export class MapView {
   private readonly structures = new Graphics();
   /** Sprite structures: beds first (they are ground), then the rest sorted by their bottom edge. */
   private readonly structureSprites = new Container();
+  /** Faint shading of the tiles where a new bed may not go, shown only with the Bed tool. */
+  private readonly keepOut = new Graphics();
   /** Layer for views drawn above structures (farmer, progress bars). */
   readonly overlay = new Container();
   private readonly preview = new Graphics();
@@ -47,7 +54,16 @@ export class MapView {
     private readonly map: FarmMap,
     private readonly tiles: TileSheets = {},
   ) {
-    this.root.addChild(this.terrainLayer, this.grid, this.structures, this.structureSprites, this.overlay, this.preview, this.highlight);
+    this.root.addChild(
+      this.terrainLayer,
+      this.grid,
+      this.structures,
+      this.structureSprites,
+      this.keepOut,
+      this.overlay,
+      this.preview,
+      this.highlight,
+    );
     this.redrawTerrain();
     this.drawGrid();
     this.redrawStructures();
@@ -155,6 +171,15 @@ export class MapView {
     g.rect(rect.x * TILE_SIZE, rect.y * TILE_SIZE, rect.w * TILE_SIZE, rect.h * TILE_SIZE)
       .fill({ color, alpha: 0.35 })
       .stroke({ width: 2, color });
+  }
+
+  /** Shades the bed keep-out tiles, or hides the shading with null. */
+  setKeepOut(tiles: readonly TilePos[] | null): void {
+    const g = this.keepOut;
+    g.clear();
+    if (!tiles?.length) return;
+    for (const t of tiles) g.rect(t.x * TILE_SIZE, t.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    g.fill({ color: KEEP_OUT_COLOR, alpha: KEEP_OUT_ALPHA });
   }
 
   setHighlights(hover: Tile, selected: Tile): void {

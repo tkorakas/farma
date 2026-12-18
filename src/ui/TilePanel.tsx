@@ -5,6 +5,7 @@ import { plantJobFor } from '../sim/planting';
 import { PLANTS } from '../plants';
 import { BED_STATE_NAMES, getStructureAt, getTerrain, STRUCTURE_NAMES, TERRAIN_NAMES } from '../sim/map';
 import { ITEMS } from '../sim/items';
+import { removeBedLabel } from './bedRemoval';
 import { careActions } from './careActions';
 import { jobStatus } from './jobInfo';
 import { plantInfo } from './plantInfo';
@@ -39,7 +40,8 @@ function panelKey(game: Game): string {
   const s = getStructureAt(game.state.map, x, y);
   const job = s?.kind === 'bed' ? jobForTarget(game.state, 'dig', s.id) : null;
   const jobKey = job ? `${jobStatus(game.state, job)}|${Math.floor(jobProgress(game.state, job) * 100)}` : '';
-  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}|${cropText(game)}|${careActions(game.state, game.selected)?.label ?? ''}`;
+  const confirm = s?.kind === 'bed' && game.removeConfirm === s.id ? removeBedLabel(s, true) : '';
+  return `${x},${y}|${s?.id ?? ''}|${s?.bed ?? ''}|${jobKey}|${cropText(game)}|${careActions(game.state, game.selected)?.label ?? ''}|${confirm}`;
 }
 
 export function TilePanel({ game }: { game: Game }) {
@@ -114,6 +116,15 @@ export function TilePanel({ game }: { game: Game }) {
       {bed && !digJob && bed.bed === 'untilled' && (
         <button class="action" onMouseDown={noFocus} onClick={() => game.send({ type: 'orderDig', bedId: bed.id })}>
           Dig
+        </button>
+      )}
+      {bed && (
+        <button
+          class={`action remove${game.removeConfirm === bed.id ? ' confirm' : ''}`}
+          onMouseDown={noFocus}
+          onClick={() => game.pressRemoveBed(bed.id)}
+        >
+          {removeBedLabel(bed, game.removeConfirm === bed.id)}
         </button>
       )}
     </div>
